@@ -1,7 +1,7 @@
 param(
  [Parameter(Mandatory=$true)][string]$PayloadDirectory,
  [Parameter(Mandatory=$true)][string]$OutputMsi,
- [string]$Version="3.0.2",
+ [string]$Version="3.1.0",
  [string]$Edition=""
 )
 $ErrorActionPreference="Stop"

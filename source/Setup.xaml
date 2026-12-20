@@ -23,7 +23,7 @@
      <TextBlock Text="Activity history" Foreground="White" FontWeight="SemiBold" Margin="0,0,0,4"/>
      <TextBlock Text="Local logs &amp; background checks" Foreground="#C7DDF5" FontSize="12"/>
     </StackPanel>
-    <TextBlock Text="Version 3.0.2" Foreground="#C7DDF5" FontSize="12" VerticalAlignment="Bottom"/>
+    <TextBlock Text="Version 3.1.0" Foreground="#C7DDF5" FontSize="12" VerticalAlignment="Bottom"/>
    </Grid>
   </Border>
   <Grid Grid.Column="1" Margin="32,27,32,22">

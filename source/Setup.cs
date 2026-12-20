@@ -16,8 +16,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Quark Setup")]
 [assembly: AssemblyProduct("Quark")]
-[assembly: AssemblyVersion("3.0.2.0")]
-[assembly: AssemblyFileVersion("3.0.2.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
 
 static class QuarkSetup {
     const string UpgradeCode="{9F34DCA2-9C99-43FE-AEC3-0840D6DE6F64}";
@@ -108,7 +108,7 @@ static class QuarkSetup {
         bool blocked=installed!=null && installed>=target;
         Get<TextBlock>("Heading").Text=updating?"Update Quark":blocked?"Quark is installed":"Welcome to Quark";
         Get<TextBlock>("InstallMode").Text=blocked?"Already up to date":updating?"Existing installation detected":"New installation";
-        Get<TextBlock>("DetectedVersion").Text=blocked?"Version "+installed+" is installed. This setup will not downgrade or reinstall it.":updating?"Version "+installed+" will be upgraded to 3.0.2. Your existing preferences are retained.":"Quark uses Windows Security for protection. It does not replace your antivirus.";
+        Get<TextBlock>("DetectedVersion").Text=blocked?"Version "+installed+" is installed. This setup will not downgrade or reinstall it.":updating?"Version "+installed+" will be upgraded to 3.1.0. Your existing preferences are retained.":"Quark uses Windows Security for protection. It does not replace your antivirus.";
         Get<Button>("ActionButton").Content=blocked?"Close":updating?"Update Quark":"Install Quark";
         Get<Button>("ActionButton").IsEnabled=!detectingError && Environment.Is64BitOperatingSystem;
         Get<Button>("CancelSetup").Content="Cancel";Get<Button>("CancelSetup").IsEnabled=true;
@@ -180,7 +180,7 @@ static class QuarkSetup {
     }
     static string ResultMessage(int result) {
         switch(result) {
-            case 0:return "Quark 3.0.2 is installed. Windows Security remains in control of your protection.";
+            case 0:return "Quark 3.1.0 is installed. Windows Security remains in control of your protection.";
             case 3010:case 1641:return "Installation completed. Restart Windows before launching Quark.";
             case 1602:case 1223:return "Installation was cancelled. You can retry when ready.";
             case 1618:return "Another Windows installation is in progress. Wait for it to finish, then retry.";

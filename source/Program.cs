@@ -22,8 +22,8 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("Quark")]
 [assembly: AssemblyProduct("Quark")]
-[assembly: AssemblyVersion("3.0.2.0")]
-[assembly: AssemblyFileVersion("3.0.2.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
 class SecurityStatus {
     public readonly string Label, Detail, State;
     public readonly SecurityStatus[] Profiles;
@@ -172,7 +172,7 @@ class ReputationDatabase {
     static string Download(int family) {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var request=(HttpWebRequest)WebRequest.Create(BaseUrl+family+".json");
-        request.Method="GET"; request.UserAgent="Quark/3.0.2"; request.AllowAutoRedirect=false;
+        request.Method="GET"; request.UserAgent="Quark/3.1.0"; request.AllowAutoRedirect=false;
         request.Timeout=15000; request.ReadWriteTimeout=15000;
         using(var response=(HttpWebResponse)request.GetResponse()) {
             if(response.StatusCode!=HttpStatusCode.OK || response.ContentLength>MaxBytes) throw new IOException("Feed unavailable.");
@@ -682,7 +682,9 @@ class Program {
     static ProtectionAlertTracker alertTracker=new ProtectionAlertTracker();
     static DispatcherTimer releaseTimer;
     static bool releaseChecking;
-    static string notifiedReleaseTag;
+    static string notifiedReleaseTag, displayedUpdateTag;
+    static QuarkRelease availableUpdate;
+    static bool lastNotificationWasUpdate;
     static void UpdateNotificationControls() {
         Get<Button>("ToggleNotifications").Content=preferences.Notifications?"Disable notifications":"Enable notifications";
         Get<Button>("TestNotification").IsEnabled=preferences.Notifications && notifier!=null;
@@ -703,7 +705,7 @@ class Program {
                 trayMenu.Items.Add("Exit Quark",null,(s,e)=>TrayDispatch(ExitQuark));
                 notifier=new System.Windows.Forms.NotifyIcon { Text="Quark", Icon=notificationIcon??System.Drawing.SystemIcons.Information, ContextMenuStrip=trayMenu, Visible=true };
                 notifier.DoubleClick+=(s,e)=>TrayDispatch(RestoreTrayWindow);
-                notifier.BalloonTipClicked+=(s,e)=>TrayDispatch(RestoreTrayWindow);
+                notifier.BalloonTipClicked+=(s,e)=>TrayDispatch(()=>{ bool update=lastNotificationWasUpdate; lastNotificationWasUpdate=false; RestoreTrayWindow(); if(update) OpenUpdateSettings(); });
             } catch { CloseNotifier(); }
         } else if(!needed) CloseNotifier();
         UpdateNotificationControls(); UpdateTrayControls();
@@ -713,34 +715,48 @@ class Program {
         if(notificationIcon!=null) { notificationIcon.Dispose(); notificationIcon=null; }
         if(trayMenu!=null) { trayMenu.Dispose(); trayMenu=null; trayHideItem=null; }
     }
-    static void Notify(string title,string message,bool warning) {
-        if(!liveUi || closing || !preferences.Notifications || notifier==null) return;
-        try { notifier.ShowBalloonTip(5000,title,message,warning?System.Windows.Forms.ToolTipIcon.Warning:System.Windows.Forms.ToolTipIcon.Info); }
-        catch { Get<TextBlock>("NotificationStatus").Text="Windows could not display the notification."; }
+    static bool Notify(string title,string message,bool warning,bool update=false) {
+        if(!liveUi || closing || !preferences.Notifications || notifier==null) return false;
+        try { notifier.ShowBalloonTip(5000,title,message,warning?System.Windows.Forms.ToolTipIcon.Warning:System.Windows.Forms.ToolTipIcon.Info); lastNotificationWasUpdate=update; return true; }
+        catch { Get<TextBlock>("NotificationStatus").Text="Windows could not display the notification."; return false; }
     }
     static void ToggleNotifications() {
         preferences.Notifications=!preferences.Notifications; alertTracker=new ProtectionAlertTracker();
-        ConfigureNotifications(); PersistPreferences();
+        ConfigureNotifications(); PersistPreferences(); NotifyAvailableUpdate();
     }
     static void UpdateReleaseControls() {
         Get<Button>("CheckForUpdates").IsEnabled=!releaseChecking;
         Get<Button>("ToggleAutoUpdateCheck").IsEnabled=!releaseChecking;
-        Get<Button>("ToggleAutoUpdateCheck").Content=preferences.AutoReleaseChecks?"Disable daily checks":"Enable daily checks";
+        Get<Button>("ToggleAutoUpdateCheck").Content=preferences.AutoReleaseChecks?"Disable automatic checks":"Enable automatic checks";
+        var get=Get<Button>("GetAvailableUpdate");
+        get.Visibility=availableUpdate!=null?Visibility.Visible:Visibility.Collapsed;
+        get.IsEnabled=!releaseChecking && availableUpdate!=null;
+        Get<Button>("OpenReleasePage").Visibility=availableUpdate==null?Visibility.Visible:Visibility.Collapsed;
     }
     static void ToggleReleaseChecks() {
         preferences.AutoReleaseChecks=!preferences.AutoReleaseChecks;
-        Get<TextBlock>("UpdateStatus").Text=preferences.AutoReleaseChecks?"Daily checks enabled while Quark is open.":"Daily checks disabled. Manual checks remain available.";
+        Get<TextBlock>("UpdateStatus").Text=preferences.AutoReleaseChecks?"Startup and daily checks enabled while Quark is open.":"Automatic checks disabled. Manual checks remain available.";
         UpdateReleaseControls(); PersistPreferences();
-        if(preferences.AutoReleaseChecks) CheckUpdates(false);
+        if(preferences.AutoReleaseChecks) CheckUpdates(false,true);
     }
-    static async void CheckUpdates(bool manual) {
+    static void OpenUpdateSettings() {
+        SelectPage("settings");
+        window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,new Action(()=>Get<TextBlock>("SoftwareUpdatesHeading").BringIntoView()));
+    }
+    static void NotifyAvailableUpdate() {
+        if(availableUpdate!=null && notifiedReleaseTag!=availableUpdate.Tag && Notify("Quark update available","Version "+availableUpdate.Tag+" is available. Open Quark Settings to review.",false,true))
+            notifiedReleaseTag=availableUpdate.Tag;
+    }
+    static void PromptAvailableUpdate(bool startup) {
+        if(!ReleaseSupport.CanPrompt(startup,preferences.AutoReleaseChecks,window.IsVisible && !trayHidden,elevatedSession,availableUpdate==null?null:availableUpdate.Tag,displayedUpdateTag)) return;
+        displayedUpdateTag=availableUpdate.Tag;
+        if(MessageBox.Show(window,"Quark "+availableUpdate.Tag+" is available. Would you like to review the update in Settings? Nothing will be installed automatically.","Quark update available",MessageBoxButton.YesNo,MessageBoxImage.Information,MessageBoxResult.Yes)==MessageBoxResult.Yes) OpenUpdateSettings();
+    }
+    static async void CheckUpdates(bool manual,bool startup=false) {
         if(releaseChecking || closing) return;
         DateTime now=DateTime.UtcNow;
         TimeSpan elapsed=now-preferences.LastReleaseAttemptUtc;
-        if(!manual && (!preferences.AutoReleaseChecks || (elapsed>=TimeSpan.Zero && elapsed<TimeSpan.FromHours(24)))) return;
-        if(manual && elapsed>=TimeSpan.Zero && elapsed<TimeSpan.FromMinutes(1)) {
-            Get<TextBlock>("UpdateStatus").Text="Please wait one minute between manual checks."; return;
-        }
+        if(!ReleaseSupport.CanCheck(preferences.AutoReleaseChecks,manual,startup,elapsed)) { if(manual) Get<TextBlock>("UpdateStatus").Text="Please wait one minute between manual checks."; return; }
         preferences.LastReleaseAttemptUtc=now; PersistPreferences(); releaseChecking=true; UpdateReleaseControls();
         var status=Get<TextBlock>("UpdateStatus"); status.Text="Checking published GitHub releases...";
         try {
@@ -748,20 +764,27 @@ class Program {
             if(closing) return;
             var actual=Assembly.GetExecutingAssembly().GetName().Version;
             var current=new Version(actual.Major,actual.Minor,actual.Build);
+            availableUpdate=null;
             if(release==null) status.Text="No compatible published release tags were found.";
             else if(release.IsNewer(current,false)) {
-                status.Text="New release available: "+release.Tag+". Open GitHub releases to review it.";
-                if(notifiedReleaseTag!=release.Tag) { notifiedReleaseTag=release.Tag; Notify("Quark update available","A newer release was found in the official Quark repository. Review it in Settings.",false); }
+                availableUpdate=release;
+                status.Text="New release available: "+release.Tag+". Review the release before installing.";
+                NotifyAvailableUpdate(); PromptAvailableUpdate(startup);
             } else status.Text="No newer compatible release found. Latest published tag: "+release.Tag+".";
         } catch(WebException ex) {
-            if(closing) return;
+            if(closing) return; availableUpdate=null;
             var response=ex.Response as HttpWebResponse;
             if(response!=null) {
                 int code=(int)response.StatusCode; response.Dispose();
                 status.Text=code==404?"Repository not found or not public.":(code==403 || code==429)?"GitHub rate limit or access restriction. Try later.":"GitHub returned HTTP "+code+".";
             } else status.Text="Update check could not connect to GitHub.";
-        } catch { if(!closing) status.Text="Update check could not read a compatible response."; }
+        } catch { if(!closing) { availableUpdate=null; status.Text="Update check could not read a compatible response."; } }
         finally { releaseChecking=false; if(!closing) UpdateReleaseControls(); }
+    }
+    static void OpenAvailableUpdate() {
+        if(availableUpdate==null || releaseChecking) return;
+        try { Process.Start(new ProcessStartInfo(ReleaseSupport.ReleasePage(availableUpdate)){UseShellExecute=true}); }
+        catch { Get<TextBlock>("UpdateStatus").Text="Could not open the release page."; }
     }
     static void OpenReleasePage() {
         try { Process.Start(new ProcessStartInfo(ReleaseSupport.Page()){UseShellExecute=true}); }
@@ -1049,16 +1072,22 @@ class Program {
         Get<ScrollViewer>("PageScroll").ScrollToTop();
         UpdateRefreshButton();
         networkTimer.Stop();
-        if(page=="apps" && liveUi) RefreshAppFirewall();
+        if(page=="apps" && liveUi) { UpdateAppFirewallControls(); RefreshAppFirewall(); }
         if(page=="network" && liveUi) { RefreshNetwork(); if(ReputationDatabase.AutoUpdate && ReputationDatabase.Due(DateTime.UtcNow)) UpdateReputation(); }
     }
     static void UpdateRefreshButton() {
         refresh.IsEnabled=currentPage=="apps"?!appFirewallBusy:currentPage=="network"?!networkChecking:!checking;
     }
 
-    static void UpdateAppFirewallControls() {
+    static void UpdateAppFirewallControls() { UpdateAppFirewallControls(AppFirewall.IsAdministrator()); }
+    // Explicit privilege input is used by UI tests only; production reads the Windows token.
+    static void UpdateAppFirewallControls(bool admin) {
         var row=Get<DataGrid>("AppFirewallTable").SelectedItem as AppFirewallRow;
-        bool admin=AppFirewall.IsAdministrator();
+        var access=Get<TextBlock>("AppFirewallAccessStatus");
+        access.Text=admin?"Administrator access enabled":"Administrator access required";
+        SetStatusColor(access,admin?"#0D7959":"#A65A09");
+        Get<TextBlock>("AppFirewallAccessDescription").Text=admin?"Select a supported app to manage outbound access. Restore removes only Quark's own rule.":"You can review available app firewall information. Administrator approval is required to change rules.";
+        if(admin) Get<TextBlock>("AppFirewallApprovalNote").Visibility=Visibility.Collapsed;
         Get<Button>("AppFirewallAdmin").Visibility=admin?Visibility.Collapsed:Visibility.Visible;
         Get<Button>("AppFirewallAdmin").IsEnabled=!appFirewallBusy;
         Get<Button>("BlockApp").IsEnabled=appFirewallReadable && !appFirewallBusy && admin && row!=null && !row.Blocked;
@@ -1079,7 +1108,7 @@ class Program {
             });
             if(closing) return;
             Get<DataGrid>("AppFirewallTable").ItemsSource=rows;
-            label.Text=rows.Count==0?"No supported running apps or saved Quark rules. Open an ordinary app and refresh.":rows.Count+" apps  |  "+(AppFirewall.IsAdministrator()?"Administrator access available":"Read-only until administrator approval");
+            label.Text=rows.Count==0?"No supported running apps or saved Quark rules. Open an ordinary app and refresh.":rows.Count+" apps available";
             appFirewallReadable=true;
             if(pendingFirewallPath!=null) { SelectFirewallTarget(rows); }
         } catch {
@@ -1098,12 +1127,14 @@ class Program {
     }
     static void OpenAppFirewallAdmin(object sender,RoutedEventArgs args) {
         if(AppFirewall.IsAdministrator()) return;
-        if(MessageBox.Show(window,"Windows will request administrator approval. Only approve if you are authorized to manage this device.","Administrator approval",MessageBoxButton.YesNo,MessageBoxImage.Information,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
+        var note=Get<TextBlock>("AppFirewallApprovalNote");
+        note.Visibility=Visibility.Collapsed;
+        if(MessageBox.Show(window,"Windows will request administrator approval and reopen Quark in an administrator session. Only approve if you are authorized to manage this device.","Administrator approval",MessageBoxButton.YesNo,MessageBoxImage.Information,MessageBoxResult.No)!=MessageBoxResult.Yes) { note.Text="Administrator approval not requested. Quark remains read-only."; note.Visibility=Visibility.Visible; return; }
         try {
             var path=Assembly.GetExecutingAssembly().Location;
             var process=Process.Start(new ProcessStartInfo(path,"--app-firewall"){UseShellExecute=true,Verb="runas"});
             if(process!=null) { process.Dispose(); ExitQuark(); }
-        } catch { Get<TextBlock>("AppFirewallStatus").Text="Administrator approval was not granted. No firewall rules were changed."; }
+        } catch { note.Text="Administrator approval was not granted. No firewall rules were changed."; note.Visibility=Visibility.Visible; }
     }
     // Windows IP Helper API: TCP_TABLE_OWNER_PID_ALL for IPv4 and IPv6.
     [DllImport("iphlpapi.dll",SetLastError=false)]
@@ -1644,7 +1675,7 @@ class Program {
             RefreshSeconds=preferences.RefreshSeconds;
             ConfigureAutoRefresh(); ApplyTheme(preferences.Dark); UpdateTrayControls();
             UpdateReleaseControls(); SetRiskFilter("All");
-            Get<TextBlock>("UpdateStatus").Text=preferences.AutoReleaseChecks?"Daily checks enabled while Quark is open.":"Daily checks disabled. Manual checks remain available.";
+            Get<TextBlock>("UpdateStatus").Text=preferences.AutoReleaseChecks?"Startup and daily checks enabled while Quark is open.":"Automatic checks disabled. Manual checks remain available.";
             if(args.Length>=1 && args[0]=="--selftest") {
                 if(!BoundedIconCache.SelfTest() || !SnapshotReputationLookup.SelfTest()) return 92;
                 if(!WelcomePolicy.SelfTest() || new QuarkPreferences().WelcomeSeen || !QuarkPreferences.Parse(new QuarkPreferences{WelcomeSeen=true}.Serialize()).WelcomeSeen) return 100;
@@ -1834,6 +1865,21 @@ class Program {
                 Get<TextBlock>("AppFirewallStatus").Text="2 apps | Read-only preview";
                 if(mockApps[0].Status!="No Quark rule" || mockApps[1].Status!="Block rule" || mockApps[1].Color!="#B13845") return 62;
                 if(Get<Button>("BlockApp").IsEnabled || Get<Button>("RestoreApp").IsEnabled) return 63;
+                var firewallGrid=Get<DataGrid>("AppFirewallTable");
+                appFirewallReadable=true;
+                firewallGrid.SelectedIndex=0;
+                UpdateAppFirewallControls(false);
+                if(Get<TextBlock>("AppFirewallAccessStatus").Text!="Administrator access required" || Get<Button>("AppFirewallAdmin").Visibility!=Visibility.Visible || Get<Button>("BlockApp").IsEnabled || Get<Button>("RestoreApp").IsEnabled) return 107;
+                UpdateAppFirewallControls(true);
+                if(Get<TextBlock>("AppFirewallAccessStatus").Text!="Administrator access enabled" || Get<Button>("AppFirewallAdmin").Visibility!=Visibility.Collapsed || !Get<Button>("BlockApp").IsEnabled || Get<Button>("RestoreApp").IsEnabled) return 108;
+                firewallGrid.SelectedIndex=1;
+                UpdateAppFirewallControls(true);
+                if(Get<Button>("BlockApp").IsEnabled || !Get<Button>("RestoreApp").IsEnabled) return 109;
+                appFirewallReadable=false;
+                UpdateAppFirewallControls(true);
+                if(Get<Button>("BlockApp").IsEnabled || Get<Button>("RestoreApp").IsEnabled) return 110;
+                UpdateAppFirewallControls(false);
+                firewallGrid.SelectedIndex=-1;
                 if(Get<System.Windows.Documents.Hyperlink>("ReputationTerms")==null) return 64;
                 SelectPage(false);
                 var noActive=new ThreatSnapshot{Available=true};
@@ -1863,8 +1909,8 @@ class Program {
                 preferences.Dark=false; ApplyTheme(false); SelectPage(false);
                 if(ReleaseSupport.Page()!="https://github.com/pushkar-raj17/Quark/releases" || QuarkPreferences.Parse("OfficialUpdateChecks=Off").AutoReleaseChecks || !QuarkPreferences.Parse("ReleaseRepository=other/repo\nAutoReleaseChecks=Off").AutoReleaseChecks) return 76;
                 if(window.FindName("UpdateRepository")!=null || window.FindName("SaveUpdateRepository")!=null || !Get<Button>("CheckForUpdates").IsEnabled) return 97;
-                var stableOnly=ReleaseSupport.Parse("[{\"tag_name\":\"v9.0.0-beta\",\"draft\":false,\"prerelease\":true},{\"tag_name\":\"v3.0.2\",\"draft\":false,\"prerelease\":false}]",true);
-                if(stableOnly==null || stableOnly.Tag!="v3.0.2") return 98;
+                var stableOnly=ReleaseSupport.Parse("[{\"tag_name\":\"v9.0.0-beta\",\"draft\":false,\"prerelease\":true},{\"tag_name\":\"v3.1.0\",\"draft\":false,\"prerelease\":false}]",true);
+                if(stableOnly==null || stableOnly.Tag!="v3.1.0") return 98;
                 var currentVersion=new Version(2,6,0);
                 var releases=ReleaseSupport.Parse("[{\"tag_name\":\"v9.0.0\",\"draft\":true,\"prerelease\":false},{\"tag_name\":\"v2.6.0-beta\",\"draft\":false,\"prerelease\":true},{\"tag_name\":\"v2.6.0\",\"draft\":false,\"prerelease\":false}]");
                 if(releases==null || releases.Tag!="v2.6.0" || !releases.IsNewer(currentVersion,true) || releases.IsNewer(currentVersion,false)) return 77;
@@ -1872,6 +1918,14 @@ class Program {
                 var updatePrefs=QuarkPreferences.Parse(new QuarkPreferences{Notifications=true,AutoReleaseChecks=true,LastReleaseAttemptUtc=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc)}.Serialize());
                 if(!updatePrefs.Notifications || !updatePrefs.AutoReleaseChecks || updatePrefs.LastReleaseAttemptUtc.Year!=2026) return 79;
                 if(!ProtectionAlertTracker.SelfTest()) return 80;
+                if(!ReleaseSupport.UpdateFlowSelfTest()) return 111;
+                if(Get<Button>("GetAvailableUpdate").Visibility!=Visibility.Collapsed) return 112;
+                availableUpdate=new QuarkRelease{Tag="v3.2.0",Version=new Version(3,2,0),Stable=true};
+                UpdateReleaseControls();
+                if(Get<Button>("GetAvailableUpdate").Visibility!=Visibility.Visible || !Get<Button>("GetAvailableUpdate").IsEnabled) return 113;
+                releaseChecking=true; UpdateReleaseControls();
+                if(Get<Button>("GetAvailableUpdate").IsEnabled) return 114;
+                releaseChecking=false; availableUpdate=null; UpdateReleaseControls();
                 if(args.Length==2 && args[1]=="--welcome-choice") return WelcomeDialog.TestChoice(window,false) && WelcomeDialog.TestChoice(window,true)?0:101;
                 if(args.Length==4 && args[1]=="--welcome-preview") { ApplyTheme(args[3]=="dark"); var preview=new WelcomeDialog(window,WelcomeStartup.Available,null); preview.SavePreview(args[2]); return 0; }
                 if(args.Length==2 && args[1]=="--tray-lifecycle") return TestTrayLifecycle();
@@ -1881,11 +1935,12 @@ class Program {
                 if(args.Length>=2) {
                     ShowResults(new SecurityStatus("On","Microsoft Defender real-time protection is enabled.","Good"),
                         mixed);
-                    if(args.Length>=3) { if(args[2]=="history") { historyRows=new List<ActivityEntry>{ActivityStore.Make("Protection","defender","Good","Defender real-time protection: On","Microsoft Defender real-time protection is enabled.",DateTime.UtcNow),ActivityStore.Make("Scans","quick-scan","Good","Quick scan: Completed","Defender reported completion; this does not certify the device is threat-free.",DateTime.UtcNow.AddMinutes(-5)),ActivityStore.Make("Firewall","app-action","Info","Outbound block rule removed","Example app - Quark rule change returned successfully.",DateTime.UtcNow.AddMinutes(-8)),ActivityStore.Make("Protection","firewall","Warning","Windows Firewall: Review","Disabled profiles: Domain",DateTime.UtcNow.AddMinutes(-10))}; SelectPage("history"); } else if(args[2]=="settings" || args[2]=="updates") { SelectPage("settings"); } else if(args[2]=="overview") { SelectPage(false); } else if(args[2]=="apps") { SelectPage("apps"); } else if(args[2]=="network" || args[2]=="connection") { SelectPage("network"); ShowNetworkSnapshot(sample); if(args[2]=="connection") { Get<DataGrid>("NetworkTable").SelectedItem=sample.Rows[0]; connectionDetailsOpen=true; UpdateConnectionDetails(); } } else { ShowResults(detailMock,mixed); SelectPage(true); } }
+                    if(args.Length>=3) { if(args[2]=="history") { historyRows=new List<ActivityEntry>{ActivityStore.Make("Protection","defender","Good","Defender real-time protection: On","Microsoft Defender real-time protection is enabled.",DateTime.UtcNow),ActivityStore.Make("Scans","quick-scan","Good","Quick scan: Completed","Defender reported completion; this does not certify the device is threat-free.",DateTime.UtcNow.AddMinutes(-5)),ActivityStore.Make("Firewall","app-action","Info","Outbound block rule removed","Example app - Quark rule change returned successfully.",DateTime.UtcNow.AddMinutes(-8)),ActivityStore.Make("Protection","firewall","Warning","Windows Firewall: Review","Disabled profiles: Domain",DateTime.UtcNow.AddMinutes(-10))}; SelectPage("history"); } else if(args[2]=="settings" || args[2]=="updates" || args[2]=="update-available") { SelectPage("settings"); } else if(args[2]=="overview") { SelectPage(false); } else if(args[2]=="apps") { SelectPage("apps"); UpdateAppFirewallControls(false); } else if(args[2]=="network" || args[2]=="connection") { SelectPage("network"); ShowNetworkSnapshot(sample); if(args[2]=="connection") { Get<DataGrid>("NetworkTable").SelectedItem=sample.Rows[0]; connectionDetailsOpen=true; UpdateConnectionDetails(); } } else { ShowResults(detailMock,mixed); SelectPage(true); } }
+                    if(args.Length>=3 && args[2]=="update-available") { availableUpdate=new QuarkRelease {Tag="v3.2.0",Version=new Version(3,2,0),Stable=true}; UpdateReleaseControls(); Get<TextBlock>("UpdateStatus").Text="Illustrative update available: v3.2.0."; }
                     if(args.Length>=4 && args[3]=="dark") { preferences.Dark=true; ApplyTheme(true); }
                     var root=(FrameworkElement)window.Content;
                     root.Measure(new Size(874,581)); root.Arrange(new Rect(0,0,874,581)); root.UpdateLayout();
-                    if(args.Length>=3 && args[2]=="updates") { Get<ScrollViewer>("PageScroll").ScrollToEnd(); root.UpdateLayout(); }
+                    if(args.Length>=3 && (args[2]=="updates" || args[2]=="update-available")) { Get<ScrollViewer>("PageScroll").ScrollToEnd(); root.UpdateLayout(); }
                     var bitmap=new RenderTargetBitmap(874,581,96,96,PixelFormats.Pbgra32);
                     bitmap.Render(root);
                     var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));
@@ -1932,6 +1987,7 @@ class Program {
             Get<Button>("ToggleAutoUpdateCheck").Click+=(s,e)=>ToggleReleaseChecks();
             Get<Button>("CheckForUpdates").Click+=(s,e)=>CheckUpdates(true);
             Get<Button>("OpenReleasePage").Click+=(s,e)=>OpenReleasePage();
+            Get<Button>("GetAvailableUpdate").Click+=(s,e)=>OpenAvailableUpdate();
             Get<Button>("SettingsPauseReputation").Click+=(s,e)=>ToggleReputationPreference();
             Get<Button>("AppFirewallAdmin").Click+=OpenAppFirewallAdmin;
             Get<Button>("BlockApp").Click+=(s,e)=>ChangeAppFirewall(true);
@@ -1955,10 +2011,10 @@ class Program {
             if(ShouldStartInTray(args)) {
                 window.WindowState=WindowState.Minimized;
                 bool loaded=false;
-                window.Loaded+=(s,e)=>{ if(loaded) return; loaded=true; HideTrayWindow(); if(!trayHidden) window.WindowState=WindowState.Normal; StartCheck(s,e); CheckUpdates(false); };
+                window.Loaded+=(s,e)=>{ if(loaded) return; loaded=true; HideTrayWindow(); if(!trayHidden) window.WindowState=WindowState.Normal; StartCheck(s,e); CheckUpdates(false,true); };
             } else {
                 bool rendered=false;
-                window.ContentRendered+=(s,e)=>{ if(rendered) return; rendered=true; StartCheck(s,e); CheckUpdates(false); if(WelcomePolicy.ShouldShow(preferences.WelcomeSeen,elevatedSession,args.Length==0)) window.Dispatcher.BeginInvoke(new Action(()=>ShowWelcome(true))); };
+                window.ContentRendered+=(s,e)=>{ if(rendered) return; rendered=true; StartCheck(s,e); if(WelcomePolicy.ShouldShow(preferences.WelcomeSeen,elevatedSession,args.Length==0)) window.Dispatcher.BeginInvoke(new Action(()=>{ShowWelcome(true); CheckUpdates(false,true);})); else CheckUpdates(false,true); };
             }
             if(args.Length==1 && args[0]=="--app-firewall") window.ContentRendered+=(s,e)=>SelectPage("apps");
             var app=new Application { ShutdownMode=ShutdownMode.OnMainWindowClose };

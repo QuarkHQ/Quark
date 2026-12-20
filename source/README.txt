@@ -1,4 +1,4 @@
-Quark 3.0.2
+Quark 3.1.0
 Windows Security companion
 ==========================
 Official releases: https://github.com/pushkar-raj17/Quark/releases
@@ -10,7 +10,7 @@ Quark is not an independent antivirus or firewall. Windows controls protection.
 A status or reputation result is not a guarantee that a device is safe.
 
 Install on 64-bit Windows 10 or 11. Administrator approval is required for
-installation and supported firewall rule changes. Close Quark completely,
+installation and supported firewall rule changes. Normal launch does not request administrator access. The App Firewall page displays an optional administrator access button. Approval reopens Quark in an elevated session; declining leaves the ordinary session unchanged. Close Quark completely,
 including its tray icon, before upgrading. The default folder is Program Files\Quark.
 The modern setup is unsigned. Only obtain it from the official release page.
 

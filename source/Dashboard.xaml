@@ -94,7 +94,7 @@
             <TextBlock Width="126" Text="Settings" Foreground="White" FontFamily="Century Gothic, Segoe UI" FontWeight="Bold" FontSize="13"/>
           </Button>
         </StackPanel>
-        <TextBlock VerticalAlignment="Bottom" Text="Version 3.0.2" Foreground="#C7DDF5" TextWrapping="Wrap" FontSize="11"/>
+        <TextBlock VerticalAlignment="Bottom" Text="Version 3.1.0" Foreground="#C7DDF5" TextWrapping="Wrap" FontSize="11"/>
       </Grid>
     </Border>
     <ScrollViewer x:Name="PageScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto">
@@ -366,9 +366,11 @@
         <StackPanel x:Name="AppFirewallPage" Visibility="Collapsed" Margin="0,18,0,0">
           <Border Background="{DynamicResource ThemeBanner}" CornerRadius="9" Padding="16,12" Margin="0,0,0,12">
             <StackPanel>
-              <TextBlock x:Name="AppFirewallStatus" Text="Reading app firewall rules..." FontWeight="Bold" FontSize="14" TextWrapping="Wrap"/>
-              <TextBlock Text="Select a supported running desktop app to block outbound access. Restoring removes only Quark's rule." TextWrapping="Wrap" Foreground="{DynamicResource ThemeSecondary}" FontSize="12" Margin="0,5,0,0"/>
-              <Button x:Name="AppFirewallAdmin" Content="Administrator approval" HorizontalAlignment="Left" FontSize="12" Padding="12,7" Margin="0,8,0,0"/>
+              <TextBlock x:Name="AppFirewallAccessStatus" Text="Administrator access required" Foreground="{DynamicResource ThemeWarning}" FontWeight="Bold" FontSize="14" TextWrapping="Wrap"/>
+              <TextBlock x:Name="AppFirewallAccessDescription" Text="You can review available app firewall information. Administrator approval is required to change rules." TextWrapping="Wrap" Foreground="{DynamicResource ThemeSecondary}" FontSize="12" Margin="0,5,0,0"/>
+              <Button x:Name="AppFirewallAdmin" Content="Enable administrator access" HorizontalAlignment="Left" FontSize="12" Padding="12,7" Margin="0,8,0,0"/>
+              <TextBlock x:Name="AppFirewallApprovalNote" Visibility="Collapsed" Foreground="{DynamicResource ThemeWarning}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+              <TextBlock x:Name="AppFirewallStatus" Text="Waiting to read applications and rules..." Foreground="{DynamicResource ThemeMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
             </StackPanel>
           </Border>
           <Border Background="{DynamicResource ThemeCard}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="10" Padding="4">
@@ -532,21 +534,22 @@
           </Border>
           <Border Background="{DynamicResource ThemeCard}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,13">
             <StackPanel>
-              <TextBlock Text="Software updates" FontFamily="Century Gothic, Segoe UI" FontWeight="Bold" FontSize="17"/>
-              <TextBlock Text="Quark checks its official GitHub releases for updates. Checks never download or install software." Foreground="{DynamicResource ThemeMuted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,10"/>
+              <TextBlock x:Name="SoftwareUpdatesHeading" Text="Software updates" FontFamily="Century Gothic, Segoe UI" FontWeight="Bold" FontSize="17"/>
+              <TextBlock Text="Quark checks for updates at startup and daily while running. Review a new release on GitHub from this page. Quark never downloads or runs installers automatically." Foreground="{DynamicResource ThemeMuted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,10"/>
               <TextBlock Text="pushkar-raj17/Quark" Foreground="{DynamicResource ThemeSecondary}" FontSize="12" Margin="0,0,0,5"/>
               <WrapPanel Margin="0,9,0,0">
                 <Button x:Name="CheckForUpdates" Content="Check for updates" Padding="13,8" FontSize="12" Margin="0,0,8,4" IsEnabled="False"/>
-                <Button x:Name="ToggleAutoUpdateCheck" Content="Enable daily checks" Padding="13,8" FontSize="12" Margin="0,0,8,4" IsEnabled="False"/>
+                <Button x:Name="ToggleAutoUpdateCheck" Content="Enable automatic checks" Padding="13,8" FontSize="12" Margin="0,0,8,4" IsEnabled="False"/>
               </WrapPanel>
-              <TextBlock x:Name="UpdateStatus" Text="Daily checks enabled while Quark is open." Foreground="{DynamicResource ThemeSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+              <TextBlock x:Name="UpdateStatus" Text="Startup and daily checks enabled." Foreground="{DynamicResource ThemeSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+              <Button x:Name="GetAvailableUpdate" Content="Review available update" IsEnabled="False" Visibility="Collapsed" HorizontalAlignment="Left" Padding="13,8" FontSize="12" Margin="0,9,0,0"/>
               <Button x:Name="OpenReleasePage" Content="Open GitHub releases" HorizontalAlignment="Left" Padding="13,8" FontSize="12" Margin="0,9,0,0"/>
             </StackPanel>
           </Border>
           <Border Background="{DynamicResource ThemeCard}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,13">
             <StackPanel>
               <TextBlock Text="About Quark" FontFamily="Century Gothic, Segoe UI" FontWeight="Bold" FontSize="17"/>
-              <TextBlock Text="Version 3.0.2" Foreground="{DynamicResource ThemeSecondary}" FontSize="13" Margin="0,6,0,0"/>
+              <TextBlock Text="Version 3.1.0" Foreground="{DynamicResource ThemeSecondary}" FontSize="13" Margin="0,6,0,0"/>
               <Button x:Name="OpenWelcomeGuide" Content="Quick tour" HorizontalAlignment="Left" Padding="13,8" FontSize="12" Margin="0,8,0,0"/>
               <TextBlock Text="Windows Security and network companion." Foreground="{DynamicResource ThemeMuted}" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap"/>
               <TextBlock Text="Optional IP reputation data: Spamhaus DROP. Quark is independently developed; no affiliation or endorsement is implied." Foreground="{DynamicResource ThemeMuted}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>

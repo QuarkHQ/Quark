@@ -18,6 +18,31 @@ sealed class QuarkRelease {
 static class ReleaseSupport {
     public const string OfficialRepository="pushkar-raj17/Quark";
     public static string Page() { return "https://github.com/"+OfficialRepository+"/releases"; }
+    public static string ReleasePage(QuarkRelease release) {
+        if(release==null || !Regex.IsMatch(release.Tag??"", @"\Av?\d{1,3}\.\d{1,3}\.\d{1,5}\z", RegexOptions.IgnoreCase) || !release.Stable) return Page();
+        return Page()+"/tag/"+Uri.EscapeDataString(release.Tag);
+    }
+    public static bool CanCheck(bool automatic,bool manual,bool startup,TimeSpan elapsed) {
+        if(!manual && !automatic) return false;
+        TimeSpan interval=manual || startup?TimeSpan.FromMinutes(1):TimeSpan.FromHours(24);
+        return elapsed<TimeSpan.Zero || elapsed>=interval;
+    }
+    public static bool CanPrompt(bool startup,bool automatic,bool visible,bool elevated,string tag,string displayed) {
+        return startup && automatic && visible && !elevated && !String.IsNullOrEmpty(tag) && tag!=displayed;
+    }
+    public static bool UpdateFlowSelfTest() {
+        var minute=TimeSpan.FromMinutes(1);
+        var newer=new QuarkRelease {Tag="v3.2.0", Version=new Version(3,2,0),Stable=true};
+        var unsafeTag=new QuarkRelease {Tag="https://other.example/file.exe",Stable=true};
+        return ReleasePage(newer)==Page()+"/tag/v3.2.0" && ReleasePage(unsafeTag)==Page() &&
+            CanCheck(true,false,true,minute) && !CanCheck(true,false,true,TimeSpan.FromSeconds(20)) &&
+            !CanCheck(false,false,true,TimeSpan.FromDays(2)) && CanCheck(false,true,false,minute) &&
+            !CanCheck(true,false,false,TimeSpan.FromHours(23)) && CanCheck(true,false,false,TimeSpan.FromHours(24)) &&
+            CanPrompt(true,true,true,false,newer.Tag,null) &&
+            !CanPrompt(true,true,true,false,newer.Tag,newer.Tag) && !CanPrompt(true,true,false,false,newer.Tag,null) &&
+            !CanPrompt(true,true,true,true,newer.Tag,null) && !CanPrompt(false,true,true,false,newer.Tag,null) &&
+            !CanPrompt(true,false,true,false,newer.Tag,null);
+    }
     public static QuarkRelease Parse(string json,bool stableOnly=false) {
         var parser=new JavaScriptSerializer { MaxJsonLength=2*1024*1024, RecursionLimit=32 };
         var items=parser.DeserializeObject(json) as object[];
@@ -43,7 +68,7 @@ static class ReleaseSupport {
     public static QuarkRelease Fetch() {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var req=(HttpWebRequest)WebRequest.Create("https://api.github.com/repos/"+OfficialRepository+"/releases?per_page=30");
-        req.Method="GET"; req.UserAgent="Quark/3.0.2"; req.Accept="application/vnd.github+json";
+        req.Method="GET"; req.UserAgent="Quark/3.1.0"; req.Accept="application/vnd.github+json";
         req.Headers["X-GitHub-Api-Version"]="2022-11-28"; req.AllowAutoRedirect=false;
         req.Timeout=12000; req.ReadWriteTimeout=8000;
         req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;

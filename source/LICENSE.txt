@@ -1,0 +1,45 @@
+QUARK SOURCE-AVAILABLE TERMS
+Version 1.0
+
+Copyright (c) 2026 Quark project rights holders.
+All rights reserved to the extent those rights are held by the project.
+
+1. Scope
+These terms concern the Quark project source code, build scripts,
+project-specific documentation and artwork, to the extent that the Quark
+rights holders own or control the relevant rights. Third-party components,
+Windows APIs, fonts, datasets and other third-party materials remain subject
+to their own terms. No third-party rights are granted.
+
+2. Permitted activities
+You may read and inspect the published source for understanding, security
+review and verification, and submit bug reports or privately report security
+issues. You may make a local copy and build and run an unmodified local
+verification build solely to inspect or verify Quark on a device you are
+authorized to use. This limited permission does not permit deployment as an
+alternative distribution or incorporation into another project.
+
+You may view and fork the public repository within GitHub to the extent
+permitted by GitHub's Terms of Service. Nothing here limits rights granted
+by those terms or applicable law. A GitHub fork is not permission to publish
+or distribute the code or modified binaries elsewhere.
+
+3. Reservations
+Except for the permissions above, separate prior written permission or a
+right provided by applicable law, no permission is granted to reuse,
+modify, create or distribute derivative works, incorporate the code into
+another project, distribute source or binaries outside the permitted
+verification activities, sell or commercially exploit the source, or
+rebrand Quark. Do not imply endorsement by or affiliation with the Quark
+project or use its branding without permission.
+
+This notice does not restrict ordinary authorized use of the official
+Quark application under its applicable distribution terms.
+
+4. Disclaimer
+To the extent permitted by applicable law, the source is provided as is,
+without warranties of any kind. Nothing in these terms excludes rights
+or remedies that cannot lawfully be excluded.
+
+Quark is source-available, not open-source software. No MIT, GPL, Apache,
+or other open-source license is granted for project-owned materials.
