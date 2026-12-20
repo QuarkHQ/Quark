@@ -1,0 +1,67 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Quark Setup" Width="790" Height="555" MinWidth="740" MinHeight="540" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" Background="#F3F6FA">
+ <Window.Resources>
+  <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#16304B"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="14"/></Style>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#053262"/><Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="14"/><Setter Property="Padding" Value="19,11"/><Setter Property="Cursor" Value="Hand"/><Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".85"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Grid Background="#F3F6FA">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="215"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Grid.Column="0" Background="#053262">
+   <Grid Margin="24,30,24,26">
+    <StackPanel>
+     <Image x:Name="BrandIcon" Width="76" Height="76" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+     <TextBlock Text="Quark" Foreground="White" FontFamily="Century Gothic, Segoe UI" FontWeight="Bold" FontSize="39"/>
+     <TextBlock Text="Security companion" Foreground="#D1E3F6" FontSize="15" Margin="0,6,0,30"/>
+     <Border Height="1" Background="#3C6088" Margin="0,0,0,23"/>
+     <TextBlock Text="Windows protection" Foreground="White" FontWeight="SemiBold" Margin="0,0,0,4"/>
+     <TextBlock Text="Defender &amp; firewall status" Foreground="#C7DDF5" FontSize="12" Margin="0,0,0,19"/>
+     <TextBlock Text="Network activity" Foreground="White" FontWeight="SemiBold" Margin="0,0,0,4"/>
+     <TextBlock Text="Connection insights &amp; app firewall" Foreground="#C7DDF5" FontSize="12" Margin="0,0,0,19"/>
+     <TextBlock Text="Activity history" Foreground="White" FontWeight="SemiBold" Margin="0,0,0,4"/>
+     <TextBlock Text="Local logs &amp; background checks" Foreground="#C7DDF5" FontSize="12"/>
+    </StackPanel>
+    <TextBlock Text="Version 3.0.2" Foreground="#C7DDF5" FontSize="12" VerticalAlignment="Bottom"/>
+   </Grid>
+  </Border>
+  <Grid Grid.Column="1" Margin="32,27,32,22">
+   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <StackPanel x:Name="WelcomePane">
+    <TextBlock x:Name="Heading" Text="Welcome to Quark" FontFamily="Century Gothic, Segoe UI" FontWeight="Bold" FontSize="30" Margin="0,0,0,8"/>
+    <TextBlock x:Name="Intro" Text="A clearer view of Windows security, in one place." Foreground="#53677A" FontSize="15" Margin="0,0,0,20"/>
+    <Border Background="#E4EDF7" CornerRadius="10" Padding="15" Margin="0,0,0,17">
+     <StackPanel>
+      <TextBlock x:Name="InstallMode" Text="New installation" FontWeight="SemiBold" FontSize="16"/>
+      <TextBlock x:Name="DetectedVersion" Text="Quark uses Windows Security for protection. It does not replace your antivirus." Foreground="#455F78" FontSize="12" Margin="0,5,0,0"/>
+     </StackPanel>
+    </Border>
+    <TextBlock Text="Installation folder" FontWeight="SemiBold" Margin="0,0,0,7"/>
+    <Grid Margin="0,0,0,7">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBox x:Name="Folder" Padding="10,9" FontSize="13" Background="White" BorderBrush="#C4D2E2" VerticalContentAlignment="Center" MaxLength="240" AutomationProperties.Name="Installation folder"/>
+     <Button x:Name="BrowseFolder" Grid.Column="1" Content="Browse..." Margin="8,0,0,0" Padding="13,9"/>
+    </Grid>
+    <TextBlock Text="Administrator approval is required. Existing security settings and Quark firewall rules are preserved." Foreground="#53677A" FontSize="12" Margin="0,0,0,14"/>
+    <TextBlock x:Name="SetupStatus" Foreground="#A65A09" FontSize="13" TextWrapping="Wrap"/>
+   </StackPanel>
+   <StackPanel x:Name="ProgressPane" Visibility="Collapsed" VerticalAlignment="Center">
+    <TextBlock Text="Installing Quark" FontFamily="Century Gothic, Segoe UI" FontWeight="Bold" FontSize="30" Margin="0,0,0,12"/>
+    <TextBlock Text="Windows Installer is applying changes. Please keep this window open." Foreground="#53677A" FontSize="15"/>
+    <ProgressBar Height="9" IsIndeterminate="True" Foreground="#053262" Background="#DCE7F3" BorderThickness="0" Margin="0,26,0,15"/>
+    <TextBlock Text="Installation progress is managed by Windows." Foreground="#53677A" FontSize="12"/>
+   </StackPanel>
+   <StackPanel x:Name="FinishPane" Visibility="Collapsed" VerticalAlignment="Center">
+    <TextBlock x:Name="ResultHeading" Text="Quark is ready" FontFamily="Century Gothic, Segoe UI" FontWeight="Bold" FontSize="30" Margin="0,0,0,10"/>
+    <TextBlock x:Name="ResultDetail" Text="Installation completed." Foreground="#53677A" FontSize="15" Margin="0,0,0,18"/>
+    <CheckBox x:Name="LaunchQuark" Content="Launch Quark when setup closes" Foreground="#16304B" FontSize="14" Margin="0,0,0,12"/>
+    <TextBlock x:Name="LogInfo" Foreground="#53677A" FontSize="12"/>
+   </StackPanel>
+   <DockPanel Grid.Row="1" LastChildFill="False">
+    <Button x:Name="CancelSetup" Content="Cancel" Background="#E0EAF5" Foreground="#16304B" DockPanel.Dock="Left"/>
+    <Button x:Name="ActionButton" Content="Install Quark" DockPanel.Dock="Right" MinWidth="135"/>
+   </DockPanel>
+  </Grid>
+ </Grid>
+</Window>
