@@ -51,3 +51,7 @@ Report bugs or suggest improvements through [Issues](https://github.com/pushkar-
 The [source](source/) for version 3.0.2 is published for security review and local build verification under the [Quark Source-Available Terms](LICENSE.txt). It is not open-source software. Reuse, redistribution, derivative products and rebranding are not generally permitted. See the licence for exact permissions, including GitHub platform rights.
 
 [Build and verification instructions](source/BUILD.md) describe how to compile the source. Builds are not guaranteed byte-for-byte reproducible, and source publication does not independently verify official binaries. Please report suspected vulnerabilities responsibly; see [SECURITY.md](SECURITY.md).
+
+## Development
+
+Quark is an independently maintained project developed with substantial AI assistance from ChatGPT, with human-directed design, testing and release management.
