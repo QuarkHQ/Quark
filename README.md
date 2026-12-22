@@ -40,9 +40,28 @@ Released on 22 December 2026, Quark 4.0 introduces a redesigned interface, impro
 
 ### Network activity
 
-![Quark 4.0 live TCP connection monitoring](quark-network.webp)
+![Quark 4.0 network activity with simulated connection and risk examples](quark-network-demo.png)
 
-The screenshots show an example device at a particular moment. Protection status and network reputation results vary by device and do not guarantee safety.
+*Illustrative network preview with simulated connections and risk labels (AI-edited); these are not actual detections or assessments of the displayed applications or IP addresses.*
+
+Protection status and network reputation results vary by device and do not guarantee safety.
+
+### Application firewall (beta)
+
+Quark lets you manage supported outbound Windows Firewall rules for individual executable files. Administrator approval is required for changes.
+
+![Quark 4.0 application firewall with illustrative rule states](quark-firewall-demo.png)
+
+*AI-edited preview with simulated rule states and example executable paths; these are not actual restrictions on the displayed applications.*
+
+**What does the Quark rule column mean?**
+
+| Status | Meaning |
+| --- | --- |
+| No Quark rule | Quark has not created its own outbound block rule for the selected executable. Other Windows Firewall rules or administrator policies may still restrict access. |
+| Blocked | Quark has created an outbound block rule for the selected executable. The block covers outbound traffic, including LAN traffic, subject to Windows Firewall enforcement and administrator policies. |
+
+**Block network access** creates Quark's own outbound block rule for the selected executable. **Restore access** removes only that rule; it does not override other firewall rules or guarantee connectivity. Security and system applications are not editable.
 
 ## Download
 
