@@ -87,6 +87,15 @@ class NetworkSnapshot {
 class ThreatSnapshot {
     public bool Available,Incomplete;
     public readonly List<string> ActiveNames=new List<string>();
+    readonly Dictionary<int,long> activeIds=new Dictionary<int,long>();
+    public void AddActive(string name,long? id) {
+        if(id.HasValue && id.Value>0) activeIds[ActiveNames.Count]=id.Value;
+        ActiveNames.Add(name);
+    }
+    public string IdentityAt(int index) {
+        long id;
+        return activeIds.TryGetValue(index,out id)?"id:"+id.ToString(CultureInfo.InvariantCulture):"name:"+(ActiveNames[index]??"Unnamed threat");
+    }
 }
 class ReputationRange {
     IPAddress address; byte[] addressBytes;
@@ -105,7 +114,11 @@ class ReputationRange {
     }
 }
 class ReputationFeed {
-    public readonly List<ReputationRange> Ranges=new List<ReputationRange>();
+    readonly List<ReputationRange> ranges=new List<ReputationRange>();
+    public readonly IList<ReputationRange> Ranges;
+    ReputationRangeIndex index;
+    ReputationFeed() { Ranges=ranges.AsReadOnly(); }
+    public ReputationRange Find(byte[] bytes) { return index.Find(bytes); }
     public DateTime TimestampUtc;
     public bool Fresh(DateTime now) { return TimestampUtc<=now.AddMinutes(10) && now-TimestampUtc<=TimeSpan.FromHours(26); }
     public static ReputationFeed Parse(string raw,int family,DateTime now) {
@@ -125,7 +138,7 @@ class ReputationFeed {
                         !obj.TryGetValue("sblid",out id) || String.IsNullOrWhiteSpace(Convert.ToString(id)))
                         throw new InvalidDataException("Invalid DROP range.");
                     if(feed.Ranges.Count>=100000) throw new InvalidDataException("Too many ranges.");
-                    feed.Ranges.Add(new ReputationRange{Address=address,Prefix=prefix,Id=Convert.ToString(id)});
+                    feed.ranges.Add(new ReputationRange{Address=address,Prefix=prefix,Id=Convert.ToString(id)});
                 } else if(obj.TryGetValue("timestamp",out stamp) && obj.TryGetValue("copyright",out copyright) && !String.IsNullOrWhiteSpace(Convert.ToString(copyright))) {
                     long seconds;
                     if(!Int64.TryParse(Convert.ToString(stamp,CultureInfo.InvariantCulture),out seconds)) throw new InvalidDataException("Invalid timestamp.");
@@ -136,6 +149,7 @@ class ReputationFeed {
             }
         }
         if(!metadata || feed.Ranges.Count==0) throw new InvalidDataException("Incomplete DROP feed.");
+        feed.index=new ReputationRangeIndex(feed.Ranges,family);
         return feed;
     }
 }
@@ -684,10 +698,36 @@ class Program {
     static bool releaseChecking;
     static string notifiedReleaseTag, displayedUpdateTag;
     static QuarkRelease availableUpdate;
-    static bool lastNotificationWasUpdate;
+    static bool lastNotificationWasUpdate,notificationTestPending;
+    static DispatcherTimer notificationTestTimer;
+    static void SetNotificationTestStatus(string message) {
+        var text=Get<TextBlock>("NotificationTestStatus"); text.Text=message??"";
+        text.Visibility=String.IsNullOrEmpty(message)?Visibility.Collapsed:Visibility.Visible;
+    }
+    static void FinishNotificationTest(string message) {
+        if(notificationTestTimer!=null) notificationTestTimer.Stop();
+        notificationTestPending=false;
+        if(!closing) {SetNotificationTestStatus(message); UpdateNotificationControls();}
+    }
+    static void StartNotificationTest() {
+        if(notificationTestPending) return;
+        if(!preferences.Notifications || notifier==null) {FinishNotificationTest("Test unavailable: enable notifications first."); return;}
+        string hint=NotificationReadiness.InterruptionHint(NotificationReadiness.Query());
+        if(hint!=null) {FinishNotificationTest(hint+" No test notification was sent.");return;}
+        notificationTestPending=true;
+        SetNotificationTestStatus("Test requested. Waiting up to 10 seconds for Windows to report display...");
+        UpdateNotificationControls();
+        if(notificationTestTimer==null) {
+            notificationTestTimer=new DispatcherTimer {Interval=TimeSpan.FromSeconds(10)};
+            notificationTestTimer.Tick+=(s,e)=>FinishNotificationTest("No display confirmation received from Windows. Check Windows notification settings and Do Not Disturb, then retry. This does not prove the alert was blocked.");
+        }
+        notificationTestTimer.Start();
+        if(!Notify("Quark test notification","This is a test of Windows notification delivery.",false,false,true))
+            FinishNotificationTest("Quark could not submit the test notification to Windows.");
+    }
     static void UpdateNotificationControls() {
         Get<Button>("ToggleNotifications").Content=preferences.Notifications?"Disable notifications":"Enable notifications";
-        Get<Button>("TestNotification").IsEnabled=preferences.Notifications && notifier!=null;
+        Get<Button>("TestNotification").IsEnabled=preferences.Notifications && notifier!=null && !notificationTestPending;
         Get<TextBlock>("NotificationStatus").Text=preferences.Notifications
             ? (notifier!=null?"On - while Quark is open. Windows notification settings control delivery.":"Enabled, but Windows notifications are unavailable.")
             : "Off - no Windows alerts from Quark";
@@ -705,22 +745,30 @@ class Program {
                 trayMenu.Items.Add("Exit Quark",null,(s,e)=>TrayDispatch(ExitQuark));
                 notifier=new System.Windows.Forms.NotifyIcon { Text="Quark", Icon=notificationIcon??System.Drawing.SystemIcons.Information, ContextMenuStrip=trayMenu, Visible=true };
                 notifier.DoubleClick+=(s,e)=>TrayDispatch(RestoreTrayWindow);
+                notifier.BalloonTipShown+=(s,e)=>TrayDispatch(()=>{
+                    if(notificationTestPending && Object.ReferenceEquals(s,notifier))
+                        FinishNotificationTest("Windows reported a notification was displayed. If you did not see the test alert, check Notification Center or Windows notification settings.");
+                });
                 notifier.BalloonTipClicked+=(s,e)=>TrayDispatch(()=>{ bool update=lastNotificationWasUpdate; lastNotificationWasUpdate=false; RestoreTrayWindow(); if(update) OpenUpdateSettings(); });
             } catch { CloseNotifier(); }
         } else if(!needed) CloseNotifier();
         UpdateNotificationControls(); UpdateTrayControls();
     }
     static void CloseNotifier() {
+        if(notificationTestPending) FinishNotificationTest("Notification test ended because the tray notification service was closed.");
         if(notifier!=null) { notifier.Visible=false; notifier.Dispose(); notifier=null; }
         if(notificationIcon!=null) { notificationIcon.Dispose(); notificationIcon=null; }
         if(trayMenu!=null) { trayMenu.Dispose(); trayMenu=null; trayHideItem=null; }
     }
-    static bool Notify(string title,string message,bool warning,bool update=false) {
+    static bool Notify(string title,string message,bool warning,bool update=false,bool test=false) {
         if(!liveUi || closing || !preferences.Notifications || notifier==null) return false;
+        if(!test && notificationTestPending) FinishNotificationTest("Another Quark alert was requested; test result is inconclusive. Please try again.");
         try { notifier.ShowBalloonTip(5000,title,message,warning?System.Windows.Forms.ToolTipIcon.Warning:System.Windows.Forms.ToolTipIcon.Info); lastNotificationWasUpdate=update; return true; }
         catch { Get<TextBlock>("NotificationStatus").Text="Windows could not display the notification."; return false; }
     }
     static void ToggleNotifications() {
+        if(notificationTestPending) FinishNotificationTest("Notification test canceled.");
+        SetNotificationTestStatus(null);
         preferences.Notifications=!preferences.Notifications; alertTracker=new ProtectionAlertTracker();
         ConfigureNotifications(); PersistPreferences(); NotifyAvailableUpdate();
     }
@@ -1551,7 +1599,7 @@ class Program {
     static ThreatSnapshot ReadCurrentThreats() {
         var snapshot=new ThreatSnapshot();
         try {
-            using(var searcher=new ManagementObjectSearcher(@"root\Microsoft\Windows\Defender","SELECT ThreatName, IsActive FROM MSFT_MpThreat"))
+            using(var searcher=new ManagementObjectSearcher(@"root\Microsoft\Windows\Defender","SELECT ThreatID, ThreatName, IsActive FROM MSFT_MpThreat"))
             using(var results=searcher.Get()) {
                 foreach(ManagementObject threat in results) {
                     using(threat) {
@@ -1561,7 +1609,12 @@ class Program {
                             if(!(bool)active) continue;
                             string name=ReadField(threat,"ThreatName",false);
                             if(name=="Unknown" || name=="Not recorded") name="Unnamed threat";
-                            snapshot.ActiveNames.Add(name);
+                            long? id=null;
+                            try {
+                                long value;
+                                if(Int64.TryParse(Convert.ToString(threat["ThreatID"],CultureInfo.InvariantCulture),NumberStyles.Integer,CultureInfo.InvariantCulture,out value) && value>0) id=value;
+                            } catch { /* Fall back to the displayed threat name if the identifier cannot be read. */ }
+                            snapshot.AddActive(name,id);
                         } catch { snapshot.Incomplete=true; }
                     }
                 }
@@ -1677,10 +1730,10 @@ class Program {
             UpdateReleaseControls(); SetRiskFilter("All");
             Get<TextBlock>("UpdateStatus").Text=preferences.AutoReleaseChecks?"Startup and daily checks enabled while Quark is open.":"Automatic checks disabled. Manual checks remain available.";
             if(args.Length>=1 && args[0]=="--selftest") {
-                if(!BoundedIconCache.SelfTest() || !SnapshotReputationLookup.SelfTest()) return 92;
+                if(!BoundedIconCache.SelfTest() || !SnapshotReputationLookup.SelfTest() || !ReputationRangeIndex.SelfTest()) return 92;
                 if(!WelcomePolicy.SelfTest() || new QuarkPreferences().WelcomeSeen || !QuarkPreferences.Parse(new QuarkPreferences{WelcomeSeen=true}.Serialize()).WelcomeSeen) return 100;
                 if(!StartupSupport.SelfTest() || new QuarkPreferences().StartInTray || !QuarkPreferences.Parse(new QuarkPreferences{TrayMode=true,StartInTray=true}.Serialize()).StartInTray) return 99;
-                if(!TrayPolicy.SelfTest() || new QuarkPreferences().TrayMode || !QuarkPreferences.Parse(new QuarkPreferences{TrayMode=true}.Serialize()).TrayMode) return 84;
+                if(!TrayPolicy.SelfTest() || !NotificationReadiness.SelfTest() || new QuarkPreferences().TrayMode || !QuarkPreferences.Parse(new QuarkPreferences{TrayMode=true}.Serialize()).TrayMode) return 84;
                 if(!ActivityStore.SelfTest() || QuarkPreferences.Parse("History=Off").HistoryEnabled || QuarkPreferences.Parse(new QuarkPreferences{HistoryEnabled=false}.Serialize()).HistoryEnabled) return 81;
                 historyRows.Add(ActivityStore.Make("Scans","scan","Good","Sample scan","",DateTime.UtcNow));
                 historyRows.Add(ActivityStore.Make("Protection","defender","Warning","Sample state","",DateTime.UtcNow));
@@ -1907,7 +1960,7 @@ class Program {
                 if(!refreshTimer.IsEnabled || refreshTimer.Interval!=TimeSpan.FromSeconds(60)) return 75;
                 refreshTimer.Stop(); SetRefreshInterval(30,false); refreshTimer.Stop();
                 preferences.Dark=false; ApplyTheme(false); SelectPage(false);
-                if(ReleaseSupport.Page()!="https://github.com/pushkar-raj17/Quark/releases" || QuarkPreferences.Parse("OfficialUpdateChecks=Off").AutoReleaseChecks || !QuarkPreferences.Parse("ReleaseRepository=other/repo\nAutoReleaseChecks=Off").AutoReleaseChecks) return 76;
+                if(ReleaseSupport.Page()!="https://github.com/QuarkHQ/Quark/releases" || QuarkPreferences.Parse("OfficialUpdateChecks=Off").AutoReleaseChecks || !QuarkPreferences.Parse("ReleaseRepository=other/repo\nAutoReleaseChecks=Off").AutoReleaseChecks) return 76;
                 if(window.FindName("UpdateRepository")!=null || window.FindName("SaveUpdateRepository")!=null || !Get<Button>("CheckForUpdates").IsEnabled) return 97;
                 var stableOnly=ReleaseSupport.Parse("[{\"tag_name\":\"v9.0.0-beta\",\"draft\":false,\"prerelease\":true},{\"tag_name\":\"v3.1.0\",\"draft\":false,\"prerelease\":false}]",true);
                 if(stableOnly==null || stableOnly.Tag!="v3.1.0") return 98;
@@ -1918,6 +1971,13 @@ class Program {
                 var updatePrefs=QuarkPreferences.Parse(new QuarkPreferences{Notifications=true,AutoReleaseChecks=true,LastReleaseAttemptUtc=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc)}.Serialize());
                 if(!updatePrefs.Notifications || !updatePrefs.AutoReleaseChecks || updatePrefs.LastReleaseAttemptUtc.Year!=2026) return 79;
                 if(!ProtectionAlertTracker.SelfTest()) return 80;
+                if(Get<TextBlock>("NotificationTestStatus").Visibility!=Visibility.Collapsed) return 120;
+                notificationTestPending=true;SetNotificationTestStatus("Waiting for Windows");UpdateNotificationControls();
+                if(Get<TextBlock>("NotificationTestStatus").Visibility!=Visibility.Visible || Get<Button>("TestNotification").IsEnabled) return 121;
+                FinishNotificationTest("No display confirmation received from Windows.");
+                if(notificationTestPending || !Get<TextBlock>("NotificationTestStatus").Text.StartsWith("No display confirmation")) return 122;
+                SetNotificationTestStatus(null);
+                if(Get<TextBlock>("NotificationTestStatus").Visibility!=Visibility.Collapsed) return 123;
                 if(!ReleaseSupport.UpdateFlowSelfTest()) return 111;
                 if(Get<Button>("GetAvailableUpdate").Visibility!=Visibility.Collapsed) return 112;
                 availableUpdate=new QuarkRelease{Tag="v3.2.0",Version=new Version(3,2,0),Stable=true};
@@ -1983,7 +2043,7 @@ class Program {
             Get<Button>("ToggleStartup").Click+=(s,e)=>ToggleStartup();
             Get<Button>("ToggleStartInTray").Click+=(s,e)=>ToggleStartInTray();
             Get<Button>("ToggleNotifications").Click+=(s,e)=>ToggleNotifications();
-            Get<Button>("TestNotification").Click+=(s,e)=>Notify("Quark","Notifications are enabled.",false);
+            Get<Button>("TestNotification").Click+=(s,e)=>StartNotificationTest();
             Get<Button>("ToggleAutoUpdateCheck").Click+=(s,e)=>ToggleReleaseChecks();
             Get<Button>("CheckForUpdates").Click+=(s,e)=>CheckUpdates(true);
             Get<Button>("OpenReleasePage").Click+=(s,e)=>OpenReleasePage();

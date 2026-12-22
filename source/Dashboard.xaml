@@ -530,13 +530,14 @@
                 <Button x:Name="TestNotification" Content="Test notification" Padding="13,8" FontSize="12" Margin="0,0,8,4" IsEnabled="False"/>
               </WrapPanel>
               <TextBlock x:Name="NotificationStatus" Text="Off" Foreground="{DynamicResource ThemeSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,5,0,0"/>
+              <TextBlock x:Name="NotificationTestStatus" Foreground="{DynamicResource ThemeSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
             </StackPanel>
           </Border>
           <Border Background="{DynamicResource ThemeCard}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,13">
             <StackPanel>
               <TextBlock x:Name="SoftwareUpdatesHeading" Text="Software updates" FontFamily="Century Gothic, Segoe UI" FontWeight="Bold" FontSize="17"/>
               <TextBlock Text="Quark checks for updates at startup and daily while running. Review a new release on GitHub from this page. Quark never downloads or runs installers automatically." Foreground="{DynamicResource ThemeMuted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,10"/>
-              <TextBlock Text="pushkar-raj17/Quark" Foreground="{DynamicResource ThemeSecondary}" FontSize="12" Margin="0,0,0,5"/>
+              <TextBlock Text="QuarkHQ/Quark" Foreground="{DynamicResource ThemeSecondary}" FontSize="12" Margin="0,0,0,5"/>
               <WrapPanel Margin="0,9,0,0">
                 <Button x:Name="CheckForUpdates" Content="Check for updates" Padding="13,8" FontSize="12" Margin="0,0,8,4" IsEnabled="False"/>
                 <Button x:Name="ToggleAutoUpdateCheck" Content="Enable automatic checks" Padding="13,8" FontSize="12" Margin="0,0,8,4" IsEnabled="False"/>

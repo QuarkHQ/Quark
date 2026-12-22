@@ -1,7 +1,7 @@
 Quark 3.1.0
 Windows Security companion
 ==========================
-Official releases: https://github.com/pushkar-raj17/Quark/releases
+Official releases: https://github.com/QuarkHQ/Quark/releases
 
 Quark displays Microsoft Defender and Windows Firewall protection status,
 requests Defender quick scans, shows TCP network endpoints and optional local
