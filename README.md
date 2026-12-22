@@ -1,57 +1,108 @@
 # Quark
 
-A lightweight Windows security companion for a clearer view of your device's protection and network activity.
+A lightweight Windows security companion for a clearer view of your device's protection, network activity and security events.
 
-[**Download Quark**](https://github.com/pushkar-raj17/Quark/releases/latest)
+[**Download Quark**](https://github.com/QuarkHQ/Quark/releases/latest) · [What's new in 4.0](https://github.com/QuarkHQ/Quark/releases/tag/4.0.0) · [Give feedback](https://github.com/QuarkHQ/Quark/issues)
 
-![Quark security overview, showing illustrative test data](overview.png)
+![Quark 4.0 security overview](quark-overview.webp)
+
+## What's new in Quark 4.0
+
+Released on 22 December 2026, Quark 4.0 introduces a redesigned interface, improved security insights and a dedicated portable edition.
+
+- **Redesigned experience:** A refreshed dashboard, improved navigation and accessibility, refined light and navy dark themes, and cleaner protection controls and activity history.
+- **Security Alert Centre:** A dedicated view for alerts, with severity levels, timestamps, a notification bell and a compact unread indicator. Local alerts are retained for up to 30 days.
+- **Security Audit:** A read-only review of Microsoft Defender, Windows Firewall, reported threats and security intelligence in one place.
+- **Improved notifications:** Separate notification preferences, silent informational alerts, configurable warning sounds and an in-app warning when Windows notifications are unavailable.
+- **Improved updates:** In-app update availability alerts and verified official update downloads, with installation remaining a manual choice.
+- **Quark Portable:** Run Quark without a conventional installation or separate uninstaller.
+
+[Read the full release notes](https://github.com/QuarkHQ/Quark/releases/tag/4.0.0).
 
 ## Features
 
-- Microsoft Defender and Windows Firewall protection status
-- Microsoft Defender quick scan requests, outcomes and reported threat status
-- Live TCP connection monitoring, search, filtering and optional IP reputation checks
-- Per-application outbound Windows Firewall rules (beta)
-- Local security activity history and optional background monitoring
-- Optional Windows sign-in startup and system tray launch
-- Light and navy-blue themes, with manual and daily official release checks
+| Feature | What it does |
+| --- | --- |
+| Security overview | Displays Microsoft Defender and Windows Firewall status, reported threats and software updates. |
+| Virus & threat protection | Displays Defender protection and intelligence information, requests quick scans and presents reported results. |
+| Network monitoring | Displays live IPv4 and IPv6 TCP endpoints, with application search, connection states and risk filters. |
+| IP reputation | Optionally checks IP addresses against Spamhaus DROP datasets downloaded to the device; comparisons are local. |
+| Firewall management (beta) | Creates and manages supported per-application outbound Windows Firewall rules. |
+| Security activity | Records local security events and alerts, with optional background monitoring. |
+| System tray and startup | Supports optional Windows sign-in startup, system tray operation and a first-run tour. |
+| Software updates | Provides manual and optional daily release checks, update alerts and user-initiated downloads. |
 
+## Screenshots
 
-## Installation
+### Virus & threat protection
 
-1. Download the modern setup executable from [Releases](https://github.com/pushkar-raj17/Quark/releases/latest).
-2. Exit any running Quark instance, including its system tray icon.
-3. Run setup, select an installation folder and approve Windows' administrator prompt if authorized.
-4. To update an earlier MSI installation, run the newer setup. A manual uninstall is not required.
+![Quark 4.0 virus and threat protection](quark-protection.webp)
 
-![Quark setup](setup.png)
+### Network activity
 
-**Requirements:** 64-bit Windows 10 or 11 with .NET Framework 4.5 or later. Administrator access is required for installing and changing supported app firewall rules, not ordinary app monitoring. The setup is unsigned.
+![Quark 4.0 live TCP connection monitoring](quark-network.webp)
 
-The MSI is available as a fallback. SHA-256 checksums are included with each release so you can check whether downloaded files match the published files. Checksums are not a substitute for code signing.
+The screenshots show an example device at a particular moment. Protection status and network reputation results vary by device and do not guarantee safety.
 
-## Startup
+## Download
 
-The first normal launch includes a quick tour and an optional choice to enable Windows startup. Choose Not now to leave startup disabled. Reopen the tour from Settings. Startup is off by default. After installation, open Settings and enable Windows startup. Enable system tray mode first if you want Quark to start in the tray. Windows Startup Apps can override this registration. Disable startup before uninstalling or moving the installation folder; re-enable it at the new location if desired.
+Get the latest official builds from [GitHub Releases](https://github.com/QuarkHQ/Quark/releases/latest).
+
+| Edition | Description |
+| --- | --- |
+| Standard installer (EXE) | Recommended for most users; includes the installation and uninstallation experience. |
+| Portable edition (EXE) | Run Quark without installing it. |
+| MSI installer | Alternative installation package. |
+| SHA-256 checksums | Compare the downloaded files with the published hashes. |
+
+### System requirements
+
+- 64-bit Windows 10 or Windows 11.
+- .NET Framework 4.5 or later.
+- Administrator access for installation and supported firewall changes; ordinary monitoring does not require administrator access.
+
+### Installation and upgrades
+
+1. Download the desired edition from the official Releases page.
+2. Close any running instance of Quark, including the system tray instance, before upgrading.
+3. For an installed edition, run the setup and follow its prompts. Administrator approval may be required.
+4. For the portable edition, run the portable executable instead of installing Quark.
+
+The installer is unsigned. Release checksums help confirm that files match the published release, but they do not replace code signing or an independent security audit.
+
+### Startup and background monitoring
+
+Windows startup is off by default. The first-run tour offers an optional startup setting. You can change startup and system tray preferences, or reopen the tour, in Settings. Windows Startup Apps can override the registration.
 
 ## Privacy and limitations
 
-Quark is a companion to Windows Security, not an independent antivirus or firewall. Microsoft Defender and Windows Firewall remain responsible for protection. A successful check or an unlisted IP address does not establish safety.
+Quark complements Windows Security; it is not an independent antivirus or firewall. Microsoft Defender and Windows Firewall remain responsible for protection, threat detection and remediation.
 
-Activity history is stored on the device; browsing history and remote IP addresses are not included. The optional IP reputation dataset is downloaded only when enabled, and comparisons are performed locally. The app checks this repository for stable releases by default while running; users can pause daily checks. It does not automatically download or install them.
+- Security activity history is stored locally. Browsing history and remote IP addresses are not included in that history.
+- IP reputation datasets are optional, and IP comparisons are performed locally.
+- A successful security audit or an IP address with no listing does not establish that a device or connection is safe.
+- Release checks can be paused. Update downloads require user action, and downloaded updates must be installed manually.
+- Quark is independently developed and is not affiliated with Microsoft.
 
-Quark is independently developed and is not affiliated with Microsoft.
+## Release validation
 
-## Feedback
-
-Report bugs or suggest improvements through [Issues](https://github.com/pushkar-raj17/Quark/issues). Please omit private device identifiers, connection details, credentials, or threat filenames from reports.
+According to the 4.0 release notes, automated tests and live desktop monitoring passed. Installation, upgrade behaviour and live notification delivery still require final verification. Please report any unexpected behaviour.
 
 ## Source availability
 
-The [source](source/) for version 3.0.2 is published for security review and local build verification under the [Quark Source-Available Terms](LICENSE.txt). It is not open-source software. Reuse, redistribution, derivative products and rebranding are not generally permitted. See the licence for exact permissions, including GitHub platform rights.
+Quark is source-available, not open-source software. The published [source](source/) currently corresponds to version 3.0.2, while the latest binary release is version 4.0.0.
 
-[Build and verification instructions](source/BUILD.md) describe how to compile the source. Builds are not guaranteed byte-for-byte reproducible, and source publication does not independently verify official binaries. Please report suspected vulnerabilities responsibly; see [SECURITY.md](SECURITY.md).
+The [Quark Source-Available Terms](LICENSE.txt) govern review and permitted use. Reuse, redistribution, derivative products and rebranding are not generally permitted; refer to the licence for exact terms.
+
+[Build and verification instructions](source/BUILD.md) describe how to compile the published source. Builds are not guaranteed to be byte-for-byte reproducible. The availability of older source does not independently verify the current release binaries.
 
 ## Development
 
-Quark is an independently maintained project developed with substantial AI assistance from ChatGPT, with human-directed design, testing and release management.
+Quark is an independently maintained project developed with substantial AI assistance from ChatGPT, alongside human-directed product design, testing and release management. The project is actively evolving, and constructive independent technical feedback is welcome.
+
+## Feedback and security
+
+- [Report bugs or suggest features](https://github.com/QuarkHQ/Quark/issues).
+- For suspected vulnerabilities, follow the [security reporting policy](SECURITY.md).
+
+Please omit credentials, private device identifiers, connection details and sensitive threat filenames from public reports.
