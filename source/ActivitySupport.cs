@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Globalization;
@@ -6,12 +6,13 @@ using System.Web.Script.Serialization;
 
 sealed class ActivityEntry {
     public long Ticks {get;set;}
+    public bool TimestampAdjusted {get;set;}
     public string Category {get;set;}
     public string Key {get;set;}
     public string Severity {get;set;}
     public string Title {get;set;}
     public string Detail {get;set;}
-    public string LocalTime {get { return new DateTime(Ticks,DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss"); }}
+    public string LocalTime {get { return (TimestampAdjusted?"Clock adjusted: ":"")+new DateTime(Ticks,DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss"); }}
 }
 
 sealed class ActivityStore {
@@ -31,7 +32,10 @@ sealed class ActivityStore {
             !String.IsNullOrEmpty(e.Title) && e.Title.Length<=120 && e.Detail!=null && e.Detail.Length<=260;
     }
     static List<ActivityEntry> Prune(List<ActivityEntry> items,DateTime now) {
-        items.RemoveAll(e=>!Valid(e) || e.Ticks<now.AddDays(-30).Ticks);
+        long cutoff=Math.Max(0,now.Ticks-TimeSpan.FromDays(30).Ticks);
+        items.RemoveAll(e=>!Valid(e) || e.Ticks<cutoff);
+        // Keep the event, but start its retention clock from the correction time instead of an impossible future date.
+        foreach(var e in items) if(e.Ticks>now.Ticks) { e.Ticks=now.Ticks; e.TimestampAdjusted=true; }
         items.Sort((a,b)=>b.Ticks.CompareTo(a.Ticks));
         if(items.Count>Limit) items.RemoveRange(Limit,items.Count-Limit);
         return items;
@@ -57,19 +61,19 @@ sealed class ActivityStore {
     public List<ActivityEntry> Load(DateTime now) {
         using(Lock()) {
             var raw=ReadRaw();
-            int before=raw.Count;
+            int before=raw.Count; bool corrected=raw.Exists(e=>Valid(e) && e.Ticks>now.Ticks);
             var items=Prune(raw,now);
-            if(before!=items.Count) Write(items);
+            if(corrected || before!=items.Count) Write(items);
             return items;
         }
     }
     public List<ActivityEntry> Record(ActivityEntry entry,bool dedup,DateTime now) {
         if(!Valid(entry)) throw new ArgumentException("Invalid activity entry");
         using(Lock()) {
-            var raw=ReadRaw(); int before=raw.Count; var items=Prune(raw,now);
+            var raw=ReadRaw(); int before=raw.Count; bool corrected=raw.Exists(e=>Valid(e) && e.Ticks>now.Ticks); var items=Prune(raw,now);
             if(dedup) {
                 var prior=items.Find(e=>e.Key==entry.Key);
-                if(prior!=null && prior.Title==entry.Title && prior.Severity==entry.Severity && prior.Detail==entry.Detail) { if(before!=items.Count) Write(items); return items; }
+                if(prior!=null && prior.Title==entry.Title && prior.Severity==entry.Severity && prior.Detail==entry.Detail) { if(corrected || before!=items.Count) Write(items); return items; }
             }
             items.Add(entry); Prune(items,now); Write(items); return items;
         }
@@ -90,7 +94,28 @@ sealed class ActivityStore {
             if(store.Load(now.AddDays(31)).Count!=0) return false;
             var rows=new List<ActivityEntry>(); for(int i=0;i<Limit+5;i++) rows.Add(Make("Scans","scan","Info","Test","",now.AddSeconds(i)));
             if(Prune(rows,now.AddMinutes(20)).Count!=Limit || rows[0].Ticks!=now.AddSeconds(Limit+4).Ticks) return false;
-            store.Record(e,false,now); store.Clear(); return store.Load(now).Count==0;
+            // Simulate a previous clock error without using anybody's real activity history.
+            var future=Make("Protection","future","Good","Synthetic event","",now.AddYears(1));
+            store.Write(new List<ActivityEntry>{future});
+            var corrected=store.Load(now);
+            if(corrected.Count!=1 || corrected[0].Ticks!=now.Ticks || !corrected[0].TimestampAdjusted ||
+                !corrected[0].LocalTime.StartsWith("Clock adjusted:")) return false;
+            var reopened=new ActivityStore(path).Load(now.AddDays(10));
+            if(reopened.Count!=1 || reopened[0].Ticks!=now.Ticks || !reopened[0].TimestampAdjusted) return false;
+            if(store.Load(now.AddDays(30)).Count!=1 || store.Load(now.AddDays(31)).Count!=0) return false;
+            // Deduplication must still persist the correction when the row count stays the same.
+            var duplicate=Make("Protection","future","Good","Synthetic event","",now.AddYears(1));
+            store.Write(new List<ActivityEntry>{duplicate});
+            var deduped=store.Record(Make("Protection","future","Good","Synthetic event","",now),true,now);
+            if(deduped.Count!=1 || deduped[0].Ticks!=now.Ticks || !deduped[0].TimestampAdjusted) return false;
+            if(new ActivityStore(path).Load(now.AddDays(1))[0].Ticks!=now.Ticks) return false;
+            // Normal dated entries are not marked; a future entry recorded directly is corrected.
+            store.Clear();var normal=store.Record(e,false,now);
+            if(normal.Count!=1 || normal[0].TimestampAdjusted || normal[0].Ticks!=now.Ticks) return false;
+            var direct=store.Record(Make("Scans","future-scan","Info","Synthetic scan","",now.AddDays(1)),false,now);
+            var adjusted=direct.Find(v=>v.Key=="future-scan");
+            if(adjusted==null || adjusted.Ticks!=now.Ticks || !adjusted.TimestampAdjusted) return false;
+            store.Clear(); return store.Load(now).Count==0;
         } finally {
             foreach(string p in new[]{path,path+".lock"}) if(File.Exists(p)) File.Delete(p);
             if(Directory.Exists(dir)) Directory.Delete(dir);

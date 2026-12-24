@@ -25,10 +25,18 @@ static class StartupSupport {
                 var bytes=sha.ComputeHash(Encoding.UTF8.GetBytes("PRAG Secure x64 MSI "+Assembly.GetExecutingAssembly().GetName().Version.ToString(3)));
                 var code=new byte[16]; Array.Copy(bytes,code,16); product=new Guid(code).ToString("B").ToUpperInvariant();
             }
-            if(MsiQueryProductState(product)!=5) return false;
+            int state=MsiQueryProductState(product);
             uint size=32768; var path=new StringBuilder((int)size);
-            return MsiGetComponentPath(product,AppComponent,path,ref size)==3 &&
-                String.Equals(Path.GetFullPath(path.ToString()),Path.GetFullPath(CurrentPath),StringComparison.OrdinalIgnoreCase);
+            if(MsiGetComponentPath(product,AppComponent,path,ref size)!=3 ||
+               !String.Equals(Path.GetFullPath(path.ToString()),Path.GetFullPath(CurrentPath),StringComparison.OrdinalIgnoreCase))return false;
+            if(state==5)return true;
+            // Restricted MSI product-state queries can be unavailable even for a registered local component.
+            if(state!=-1)return false;
+            using(var key=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64))
+            using(var sub=key.OpenSubKey(@"Software\PRAG Secure\Installer")){
+                string folder=sub==null?null:sub.GetValue("InstallPath") as string;
+                return !String.IsNullOrWhiteSpace(folder) && String.Equals(Path.GetFullPath(Path.Combine(folder,"Quark.exe")),Path.GetFullPath(CurrentPath),StringComparison.OrdinalIgnoreCase);
+            }
         } catch { return false; }
     }
     public static string Registration() {

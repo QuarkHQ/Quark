@@ -1,39 +1,40 @@
-# Build and verify Quark 3.0.2
+# Build and verify Quark 4.1.0
 
-This directory contains the build inputs for the final 3.0.2 release, including
-the welcome guide, setup launcher, MSI builder and uninstall launcher.
-The included README.txt is the exact installer payload documentation, which
-predates public source availability. The root LICENSE.txt governs source
-availability.
+This directory contains the source corresponding to the v4.1.0 release candidate R2. The official binaries were built locally and are available from the official release page. This source is available under the Quark Source-Available Terms; it is not open-source software.
 
-Requirements: 64-bit Windows, Windows PowerShell and the .NET Framework 4.x
-C# compiler and WPF assemblies shipped with supported Windows installations.
-No external packages or secret credentials are required. The supplied icon
-files are included; regenerating them is not necessary (the optional icon
-generator requires Century Gothic Bold on your machine).
+## Requirements
+- 64-bit Windows 10 or Windows 11 with .NET Framework 4.5 or later (including the built-in C# compiler and WPF assemblies).
+- Windows PowerShell 5.1, Windows Installer and makecab.exe for packaging.
+- The included icon and mark avoid the need to regenerate artwork. Optional regeneration requires Century Gothic Bold.
 
-From this directory, run in PowerShell:
+## Build (Command Prompt)
+Run from this directory in a writable local copy:
 
-    .\Build.cmd
-    $test = Start-Process .\Quark.exe -ArgumentList '--selftest' -Wait -PassThru
-    $test.ExitCode
+```bat
+Build.cmd
+```
 
-Exit code 0 indicates the built-in self-test passed. The test does not request
-administrative elevation or intentionally change the user's protection settings.
+This creates `Quark.exe` and `quark_uninstaller.exe`. No installation or security configuration change is required for compilation.
 
-Optional: build the MSI and modern setup for local, authorized verification:
+To build the MSI and setup wrapper, choose a new output filename:
 
-    .\Build-Installer.ps1 -PayloadDirectory . -OutputMsi .\Quark-v3.0.2.msi -Version 3.0.2
-    .\Build-Setup.cmd .\Quark-v3.0.2.msi
+```bat
+powershell -NoProfile -File Build-Installer.ps1 -PayloadDirectory . -OutputMsi Quark-4.1.0-local.msi -Version 4.1.0
+Build-Setup.cmd Quark-4.1.0-local.msi
+```
 
-The MSI builder generates a unique package identifier, and compiler/environment
-differences can affect binaries. A local build is not necessarily byte-identical
-to the official download. SHA-256 checksums in releases verify downloaded bytes
-against published checksums, not the source-to-binary relationship.
+## Verification
+The built-in self-tests use simulated scenarios and do not run real malware. Run with `start /wait` to wait for the GUI executable and check its exit code (0 means success):
 
-Do not install a verification build over an existing Quark installation.
-Use an isolated authorized test environment if installation is necessary.
-Official downloads: https://github.com/pushkar-raj17/Quark/releases
+```bat
+start /wait Quark.exe --selftest
+start /wait Quark.exe --selftest --recommendations
+start /wait Quark.exe --selftest --new-features
+start /wait Quark.exe --selftest --ui-matrix
+start /wait Quark.exe --selftest --tray-lifecycle
+start /wait Quark.exe --selftest --welcome-choice
+start /wait Quark.exe --selftest --update-handoff
+start /wait QuarkSetup.exe --selftest
+```
 
-Review the root LICENSE.txt before proceeding. No general reuse or redistribution
-permission is granted by this reference build.
+A successful build or test does not establish that a device is safe. Builds are not guaranteed byte-for-byte reproducible; compare official release binaries against the published SHA-256 manifest. The official installer is unsigned; checksums do not authenticate publisher identity. The 4.0-to-4.1 installation upgrade was tested on the maintainer's device. Live discovery and installer handoff to a future public update remain unverified.

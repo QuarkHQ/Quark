@@ -1,7 +1,7 @@
-Quark 3.0.2
+Quark 4.1.0 (development)
 Windows Security companion
 ==========================
-Official releases: https://github.com/pushkar-raj17/Quark/releases
+Official releases: https://github.com/QuarkHQ/Quark/releases
 
 Quark displays Microsoft Defender and Windows Firewall protection status,
 requests Defender quick scans, shows TCP network endpoints and optional local
@@ -10,7 +10,7 @@ Quark is not an independent antivirus or firewall. Windows controls protection.
 A status or reputation result is not a guarantee that a device is safe.
 
 Install on 64-bit Windows 10 or 11. Administrator approval is required for
-installation and supported firewall rule changes. Close Quark completely,
+installation and supported firewall rule changes. Normal launch does not request administrator access. The App Firewall page displays an optional administrator access button. Approval reopens Quark in an elevated session; declining leaves the ordinary session unchanged. Close Quark completely,
 including its tray icon, before upgrading. The default folder is Program Files\Quark.
 The modern setup is unsigned. Only obtain it from the official release page.
 
@@ -37,3 +37,6 @@ Quark is an independent project, not affiliated with Microsoft.
 
 Source code is not included in the public release. No permission is granted
 to reuse, modify, or redistribute Quark's code or branding.
+
+Security recommendations: read-only suggestions on the Overview page, based on the latest Defender, firewall and reported-threat checks. Advisory thresholds: seven days for recorded intelligence updates and fourteen days for recorded completed scans. Missing or future dates are not evidence of a problem.
+Updates: installed standard-mode users may approve a verified GitHub download and open the regular setup wizard. Quark closes after successful launch. Follow the normal Windows and setup prompts. The download checksum is not a publisher signature. Portable users can review the release separately. What's new appears after the version changes for returning users and is available from Settings > About Quark.

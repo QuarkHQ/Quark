@@ -16,13 +16,13 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Quark Setup")]
 [assembly: AssemblyProduct("Quark")]
-[assembly: AssemblyVersion("3.0.2.0")]
-[assembly: AssemblyFileVersion("3.0.2.0")]
+[assembly: AssemblyVersion("4.1.0.0")]
+[assembly: AssemblyFileVersion("4.1.0.0")]
 
 static class QuarkSetup {
     const string UpgradeCode="{9F34DCA2-9C99-43FE-AEC3-0840D6DE6F64}";
     const string AppComponent="{77836CB1-B5C1-48AF-A50C-FE47C8B0A72F}";
-    static Version target=new Version(3,0,2);
+    static readonly Version target=new Version(Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
     static Window window;
     static bool busy,finished,success;
     static string launchPath,logPath;
@@ -34,9 +34,10 @@ static class QuarkSetup {
     [DllImport("msi.dll",CharSet=CharSet.Unicode)] static extern uint MsiGetProductInfo(string product,string property,StringBuilder value,ref uint length);
     [DllImport("msi.dll",CharSet=CharSet.Unicode)] static extern int MsiGetComponentPath(string product,string component,StringBuilder path,ref uint length);
     static T Get<T>(string name) where T:class { return (T)window.FindName(name); }
-    static string ProductCode() {
+    static string ProductCode() {return ProductCode(target);}
+    static string ProductCode(Version version) {
         using(var sha=SHA256.Create()) {
-            byte[] hash=sha.ComputeHash(Encoding.UTF8.GetBytes("PRAG Secure x64 MSI "+target.ToString(3)));
+            byte[] hash=sha.ComputeHash(Encoding.UTF8.GetBytes("PRAG Secure x64 MSI "+version.ToString(3)));
             byte[] code=new byte[16]; Array.Copy(hash,code,16); return new Guid(code).ToString("B").ToUpperInvariant();
         }
     }
@@ -82,13 +83,30 @@ static class QuarkSetup {
             return chosen;
         } catch {return DefaultFolder();}
     }
+    static bool RegisteredInstall(out Version version,out string folder){
+        version=null;folder=null;
+        try{
+            string saved=SavedFolder();
+            if(String.IsNullOrWhiteSpace(saved))return false;
+            string normalized=NormalizeFolder(saved);
+            string exe=Path.Combine(normalized,"Quark.exe");
+            if(!File.Exists(exe) || (File.GetAttributes(exe)&FileAttributes.ReparsePoint)!=0)return false;
+            var identity=AssemblyName.GetAssemblyName(exe);
+            if(identity.Name!="Quark" || identity.Version==null || identity.Version.Build<0)return false;
+            var candidate=new Version(identity.Version.ToString(3));
+            uint n=32768;var component=new StringBuilder((int)n);
+            if(MsiGetComponentPath(ProductCode(candidate),AppComponent,component,ref n)!=3)return false;
+            if(!String.Equals(Path.GetFullPath(component.ToString()),exe,StringComparison.OrdinalIgnoreCase))return false;
+            version=candidate;folder=normalized;return true;
+        }catch{return false;}
+    }
     static void Detect() {
         installed=null; installedFolder=null; detectingError=false;
         try {
             for(uint i=0;i<100;i++) {
                 var code=new StringBuilder(39); uint result=MsiEnumRelatedProducts(UpgradeCode,0,i,code);
                 if(result==259) break;
-                if(result!=0) {detectingError=true;break;}
+                if(result!=0) {if(result==5 && i==0 && RegisteredInstall(out installed,out installedFolder))return;detectingError=true;break;}
                 string product=code.ToString();
                 if(MsiQueryProductState(product)!=5) continue;
                 Version version;
@@ -108,7 +126,7 @@ static class QuarkSetup {
         bool blocked=installed!=null && installed>=target;
         Get<TextBlock>("Heading").Text=updating?"Update Quark":blocked?"Quark is installed":"Welcome to Quark";
         Get<TextBlock>("InstallMode").Text=blocked?"Already up to date":updating?"Existing installation detected":"New installation";
-        Get<TextBlock>("DetectedVersion").Text=blocked?"Version "+installed+" is installed. This setup will not downgrade or reinstall it.":updating?"Version "+installed+" will be upgraded to 3.0.2. Your existing preferences are retained.":"Quark uses Windows Security for protection. It does not replace your antivirus.";
+        Get<TextBlock>("DetectedVersion").Text=blocked?"Version "+installed+" is installed. This setup will not downgrade or reinstall it.":updating?"Version "+installed+" will be upgraded to "+target.ToString(3)+". Your existing preferences are retained.":"Quark uses Windows Security for protection. It does not replace your antivirus.";
         Get<Button>("ActionButton").Content=blocked?"Close":updating?"Update Quark":"Install Quark";
         Get<Button>("ActionButton").IsEnabled=!detectingError && Environment.Is64BitOperatingSystem;
         Get<Button>("CancelSetup").Content="Cancel";Get<Button>("CancelSetup").IsEnabled=true;
@@ -166,7 +184,7 @@ static class QuarkSetup {
     }
     static string InstalledExecutable() {
         try {
-            string product=ProductCode();if(MsiQueryProductState(product)!=5) return null;
+            string product=ProductCode();if(MsiQueryProductState(product)!=5){Version version;string folder;return RegisteredInstall(out version,out folder) && version==target?Path.Combine(folder,"Quark.exe"):null;}
             uint length=32768;var path=new StringBuilder((int)length);
             if(MsiGetComponentPath(product,AppComponent,path,ref length)!=3) return null;
             string exe=path.ToString();
@@ -180,7 +198,7 @@ static class QuarkSetup {
     }
     static string ResultMessage(int result) {
         switch(result) {
-            case 0:return "Quark 3.0.2 is installed. Windows Security remains in control of your protection.";
+            case 0:return "Quark "+target.ToString(3)+" is installed. Windows Security remains in control of your protection.";
             case 3010:case 1641:return "Installation completed. Restart Windows before launching Quark.";
             case 1602:case 1223:return "Installation was cancelled. You can retry when ready.";
             case 1618:return "Another Windows installation is in progress. Wait for it to finish, then retry.";
@@ -230,6 +248,7 @@ static class QuarkSetup {
     }
     static void LoadWindow() {
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Setup.xaml")) window=(Window)XamlReader.Load(stream);
+        Get<TextBlock>("SetupVersion").Text="Version "+target.ToString(3);
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("QuarkMark.png")) {
             var bitmap=new BitmapImage();bitmap.BeginInit();bitmap.StreamSource=stream;bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.EndInit();bitmap.Freeze();
             Get<Image>("BrandIcon").Source=bitmap;
@@ -256,8 +275,18 @@ static class QuarkSetup {
         installed=new Version(2,9,0);installedFolder=Path.Combine(Path.GetDirectoryName(folder),"Quark Custom");ShowWelcome(false);
         if(Get<TextBox>("Folder").Text!=installedFolder)return 12;
         if(Get<Button>("ActionButton").Content.ToString()!="Update Quark")return 7;
-        installed=new Version(3,0,2);ShowWelcome(false);
-        if(Get<Button>("ActionButton").Content.ToString()!="Close")return 8;
+        // Verify the upgrade path that previously rejected existing 3.0.2 users.
+        foreach(var prior in new[]{new Version(2,4,3),new Version(2,8,0),new Version(2,9,0),new Version(3,0,0),new Version(3,0,1),new Version(3,0,2),new Version(3,0,3),new Version(3,1,0),new Version(3,1,1)}) {
+            installed=prior;ShowWelcome(false);
+            if(Get<Button>("ActionButton").Content.ToString()!="Update Quark" ||
+                !Get<TextBox>("Folder").IsEnabled || Get<TextBox>("Folder").Text!=installedFolder ||
+                !Get<TextBlock>("DetectedVersion").Text.Contains(target.ToString(3)))return 8;
+        }
+        foreach(var sameOrNewer in new[]{target,new Version(target.Major,target.Minor,target.Build+1),new Version(target.Major+1,0,0)}) {
+            installed=sameOrNewer;ShowWelcome(false);
+            if(Get<Button>("ActionButton").Content.ToString()!="Close" || Get<TextBox>("Folder").IsEnabled)return 13;
+        }
+        if(Get<TextBlock>("SetupVersion").Text!="Version "+target.ToString(3) || !ResultMessage(0).Contains(target.ToString(3)))return 14;
         ShowProgress();if(!busy||Get<Button>("ActionButton").IsEnabled)return 9;
         ShowResult(0,null,true);if(!success||busy)return 10;
         ShowResult(1602,null,true);if(success||!finished)return 11;
@@ -272,6 +301,7 @@ static class QuarkSetup {
     }
     [STAThread] static int Main(string[] args) {
         try {
+            if(args.Length==1 && args[0]=="--detect-installed"){Detect();return !detectingError && installed!=null && installed<target?0:15;}
             if(args.Length>0) return args[0]=="--selftest"?SelfTest(args):2;
             LoadWindow();ShowWelcome(true);
             Get<Button>("BrowseFolder").Click+=(s,e)=>Browse();
