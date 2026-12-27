@@ -2,28 +2,29 @@
 
 A lightweight Windows security companion for a clearer view of your device's protection, network activity and security events.
 
-[**Download Quark**](https://github.com/QuarkHQ/Quark/releases/latest) · [What's new in 4.1](https://github.com/QuarkHQ/Quark/releases/tag/v4.1.0) · [Give feedback](https://github.com/QuarkHQ/Quark/issues)
+[**Download Quark**](https://github.com/QuarkHQ/Quark/releases/latest) · [What's new in 4.2](https://github.com/QuarkHQ/Quark/releases/tag/v4.2.0) · [Give feedback](https://github.com/QuarkHQ/Quark/issues)
 
 ![Quark 4.0 security overview](quark-overview.webp)
 
-## What's new in Quark 4.1
+## What's new in Quark 4.2
 
-- **Security recommendations:** Read-only guidance based on Defender, Windows Firewall, reported threats, scan records and security intelligence.
-- **Improved updates:** Approve official updates within an installed copy of Quark. After checksum verification, Quark opens the normal setup wizard and exits when the installer starts. Windows security prompts remain in place.
-- **What's new:** Returning users can see release highlights on the first visible launch after upgrading, and reopen them from Settings.
+- **Security reports:** Preview and save a local security summary without raw activity entries, connection details or device identifiers.
+- **Activity history:** Search by text or date, combine category and attention filters, and reset filters.
+- **Clearer guidance:** Connection details and alerts explain their limitations and suggest next steps.
+- **Interface improvements:** Refined keyboard-focus indicators and reduced unnecessary off-page alert list refreshes.
 
-[Read the full 4.1 release notes](https://github.com/QuarkHQ/Quark/releases/tag/v4.1.0). [See the 4.0 redesign and first portable release](https://github.com/QuarkHQ/Quark/releases/tag/v4.0.0).
+[Read the full 4.2 release notes](https://github.com/QuarkHQ/Quark/releases/tag/v4.2.0). [See the 4.1 updater changes](https://github.com/QuarkHQ/Quark/releases/tag/v4.1.0).
 
 ## Features
 
 | Feature | What it does |
 | --- | --- |
-| Security overview | Displays Microsoft Defender and Windows Firewall status, reported threats, recommendations and software updates. |
+| Security overview | Displays Microsoft Defender and Windows Firewall status, reported threats, recommendations, security audit reports and software updates. |
 | Virus & threat protection | Displays Defender protection and intelligence information, requests quick scans and presents reported results. |
 | Network monitoring | Displays live IPv4 and IPv6 TCP endpoints, with application search, connection states and risk filters. |
 | IP reputation | Optionally checks IP addresses against Spamhaus DROP datasets downloaded to the device; comparisons are local. |
 | Firewall management (beta) | Creates and manages supported per-application outbound Windows Firewall rules. |
-| Security activity | Records local security events and alerts, with optional background monitoring. |
+| Security activity | Records local security events and alerts, with text search, category and attention filters, and optional background monitoring. |
 | System tray and startup | Supports optional Windows sign-in startup, system tray operation and a first-run tour. |
 | Software updates | Provides manual and optional daily release checks, update alerts and user-approved downloads and installer handoff. |
 
@@ -75,7 +76,7 @@ Get the latest official builds from [GitHub Releases](https://github.com/QuarkHQ
 3. For an installed edition, run setup and follow its prompts. Administrator approval may be required.
 4. For the portable edition, run the portable executable instead of installing Quark.
 
-Installed Quark 4.1 copies can approve future updates within the app. Setup still uses the normal Windows approval prompts and installer wizard. The installer is unsigned; release checksums help confirm that files match the published release, but do not replace code signing or an independent security audit.
+Installed Quark 4.1 and newer copies can approve future updates within the app. Setup still uses the normal Windows approval prompts and installer wizard. The installer is unsigned; release checksums help confirm that files match the published release, but do not replace code signing or an independent security audit.
 
 ## Startup and background monitoring
 Windows startup is off by default. The first-run tour offers an optional startup setting. You can change startup and system tray preferences, or reopen the tour, in Settings. Windows Startup Apps can override the registration.
@@ -90,10 +91,10 @@ Quark complements Windows Security; it is not an independent antivirus or firewa
 - Quark is independently developed and is not affiliated with Microsoft.
 
 ## Release validation
-Quark 4.1 passed seven application self-test suites and a live 4.0-to-4.1 installation upgrade. The new installer handoff passed simulated tests; live discovery and handoff to a future public release remain unverified. Please report unexpected behaviour.
+Quark 4.2 passed eight application self-test suites and a live 4.1-to-4.2 installation upgrade, with history and preferences retained. Live discovery and installer handoff through GitHub to a future public update remain unverified. Whole-app CPU and RAM performance has not been benchmarked. Please report unexpected behaviour.
 
 ## Source availability
-Quark is source-available, not open-source software. The published [source](source/) corresponds to the v4.1.0 release. The [Quark Source-Available Terms](LICENSE.txt) govern review and permitted use. Reuse, redistribution, derivative products and rebranding are not generally permitted; refer to the licence for exact terms.
+Quark is source-available, not open-source software. The published [source](source/) corresponds to the v4.2.0 release. The [Quark Source-Available Terms](LICENSE.txt) govern review and permitted use. Reuse, redistribution, derivative products and rebranding are not generally permitted; refer to the licence for exact terms.
 
 [Build and verification instructions](source/BUILD.md) describe how to compile the published source. Builds are not guaranteed byte-for-byte reproducible. Source availability does not independently verify the official release binaries.
 
