@@ -16,8 +16,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Quark Setup")]
 [assembly: AssemblyProduct("Quark")]
-[assembly: AssemblyVersion("4.1.0.0")]
-[assembly: AssemblyFileVersion("4.1.0.0")]
+[assembly: AssemblyVersion("4.2.0.0")]
+[assembly: AssemblyFileVersion("4.2.0.0")]
 
 static class QuarkSetup {
     const string UpgradeCode="{9F34DCA2-9C99-43FE-AEC3-0840D6DE6F64}";
@@ -276,7 +276,7 @@ static class QuarkSetup {
         if(Get<TextBox>("Folder").Text!=installedFolder)return 12;
         if(Get<Button>("ActionButton").Content.ToString()!="Update Quark")return 7;
         // Verify the upgrade path that previously rejected existing 3.0.2 users.
-        foreach(var prior in new[]{new Version(2,4,3),new Version(2,8,0),new Version(2,9,0),new Version(3,0,0),new Version(3,0,1),new Version(3,0,2),new Version(3,0,3),new Version(3,1,0),new Version(3,1,1)}) {
+        foreach(var prior in new[]{new Version(2,4,3),new Version(2,8,0),new Version(2,9,0),new Version(3,0,0),new Version(3,0,1),new Version(3,0,2),new Version(3,0,3),new Version(3,1,0),new Version(3,1,1),new Version(4,0,0),new Version(4,1,0)}) {
             installed=prior;ShowWelcome(false);
             if(Get<Button>("ActionButton").Content.ToString()!="Update Quark" ||
                 !Get<TextBox>("Folder").IsEnabled || Get<TextBox>("Folder").Text!=installedFolder ||
@@ -291,7 +291,7 @@ static class QuarkSetup {
         ShowResult(0,null,true);if(!success||busy)return 10;
         ShowResult(1602,null,true);if(success||!finished)return 11;
         if(args.Length>=3) {
-            installed=args[2]=="upgrade"?new Version(2,9,0):null;ShowWelcome(false);
+            installed=args[2]=="upgrade"?new Version(4,1,0):null;ShowWelcome(false);
             if(args[2]=="progress")ShowProgress();else if(args[2]=="complete")ShowResult(0,null,true);
             var root=(FrameworkElement)window.Content; root.Measure(new Size(774,516));root.Arrange(new Rect(0,0,774,516));root.UpdateLayout();
             var render=new RenderTargetBitmap(774,516,96,96,PixelFormats.Pbgra32);render.Render(root);

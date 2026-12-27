@@ -75,7 +75,7 @@ static class ReleaseSupport {
     public static QuarkRelease Fetch() {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var req=(HttpWebRequest)WebRequest.Create(ApiUrl());
-        req.Method="GET"; req.UserAgent="Quark/4.1.0"; req.Accept="application/vnd.github+json";
+        req.Method="GET"; req.UserAgent="Quark/4.2.0"; req.Accept="application/vnd.github+json";
         req.Headers["X-GitHub-Api-Version"]="2022-11-28"; req.AllowAutoRedirect=false;
         req.Timeout=12000; req.ReadWriteTimeout=8000;
         req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;

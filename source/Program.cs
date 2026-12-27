@@ -22,8 +22,8 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("Quark")]
 [assembly: AssemblyProduct("Quark")]
-[assembly: AssemblyVersion("4.1.0.0")]
-[assembly: AssemblyFileVersion("4.1.0.0")]
+[assembly: AssemblyVersion("4.2.0.0")]
+[assembly: AssemblyFileVersion("4.2.0.0")]
 class SecurityStatus {
     public readonly string Label, Detail, State;
     public readonly SecurityStatus[] Profiles;
@@ -186,7 +186,7 @@ class ReputationDatabase {
     static string Download(int family) {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var request=(HttpWebRequest)WebRequest.Create(BaseUrl+family+".json");
-        request.Method="GET"; request.UserAgent="Quark/4.1.0"; request.AllowAutoRedirect=false;
+        request.Method="GET"; request.UserAgent="Quark/4.2.0"; request.AllowAutoRedirect=false;
         request.Timeout=15000; request.ReadWriteTimeout=15000;
         using(var response=(HttpWebResponse)request.GetResponse()) {
             if(response.StatusCode!=HttpStatusCode.OK || response.ContentLength>MaxBytes) throw new IOException("Feed unavailable.");
@@ -449,9 +449,11 @@ partial class Program {
     static string LimitText(string text,int n) { text=(text??"").Replace("\r"," ").Replace("\n"," "); return text.Length>n?text.Substring(0,n):text; }
     static void UpdateHistoryView() {
         var visible=new List<ActivityEntry>();
-        foreach(var row in historyRows) if(historyFilter=="All" || row.Category==historyFilter) visible.Add(row);
+        string query=Get<TextBox>("HistorySearch").Text.Trim();
+        bool attentionOnly=Get<CheckBox>("HistoryAttentionOnly").IsChecked==true;
+        foreach(var row in historyRows) if(HistorySearchPolicy.Matches(row,historyFilter,query,attentionOnly)) visible.Add(row);
         Get<ListBox>("HistoryList").ItemsSource=visible;
-        Get<TextBlock>("HistoryCount").Text=visible.Count==0?"No matching activity recorded.":visible.Count+" of "+historyRows.Count+" recorded events";
+        Get<TextBlock>("HistoryCount").Text=visible.Count==0?"No matching activity ("+historyRows.Count+" recorded events).":visible.Count+" of "+historyRows.Count+" recorded events";
         Get<TextBlock>("HistoryStatus").Text=historyError!=null?"History unavailable: "+historyError:preferences.HistoryEnabled?"Recording security activity":"Activity recording paused";
         Get<Button>("HistoryPause").Content=preferences.HistoryEnabled?"Pause history":"Resume history";
         foreach(string item in new[]{"All","Protection","Scans","Firewall"}) {
@@ -654,6 +656,7 @@ partial class Program {
         window.Activate();
         UpdateTrayControls();
         if(wasHidden && liveUi)window.Dispatcher.BeginInvoke(new Action(()=>ShowWhatsNew(true)));
+        if(wasHidden && liveUi && currentPage=="alerts") UpdateAlertView();
         if(wasHidden && liveUi && currentPage=="network") {
             RefreshNetwork();
             if(ReputationDatabase.AutoUpdate && ReputationDatabase.Due(DateTime.UtcNow)) UpdateReputation();
@@ -1198,6 +1201,7 @@ partial class Program {
         string[] names={"NavOverview","NavDefender","NavNetwork","NavApps","NavHistory","NavSettings"};
         for(int i=0;i<pages.Length;i++){
             var button=Get<Button>(names[i]);
+            System.Windows.Automation.AutomationProperties.SetHelpText(button,currentPage==pages[i]?"Current page":"Open page");
             if(currentPage==pages[i])button.SetResourceReference(Button.BackgroundProperty,"ThemeNavSelected");
             else button.Background=Brushes.Transparent;
         }
@@ -1574,7 +1578,7 @@ partial class Program {
         Get<TextBlock>("ConnectionObserved").Text="First observed: "+row.FirstObservedUtc.ToLocalTime().ToString("dd MMM HH:mm:ss")+"  |  Last observed: "+row.LastObservedUtc.ToLocalTime().ToString("HH:mm:ss")+"  |  Observed span: "+(span.TotalDays>=1?span.ToString(@"d\.hh\:mm\:ss"):span.ToString(@"hh\:mm\:ss"));
         var risk=Get<TextBlock>("ConnectionRisk"); risk.Text="IP reputation: "+row.Risk;
         SetStatusColor(risk,row.Risk=="High risk"?"#B13845":row.Risk=="Review"||row.Risk=="Stale match"?"#A65A09":row.Risk=="No listing"?"#0D7959":"#64748B");
-        Get<TextBlock>("ConnectionRiskReason").Text=row.RiskReason??"No reputation reason available.";
+        Get<TextBlock>("ConnectionRiskReason").Text=row.RiskReason??"No reputation reason available."; Get<TextBlock>("ConnectionNextStep").Text=ConnectionReviewPolicy.Guidance(row.Risk,row.State);
         bool supported=AppFirewall.SupportedName(row.ExecutablePath)!=null;
         Get<Button>("ConnectionFirewall").IsEnabled=supported;
         Get<TextBlock>("ConnectionFirewallHelp").Text=supported?"Opens the existing App Firewall list; no rules are changed.":"This executable is not supported for App Firewall changes.";
@@ -1872,9 +1876,9 @@ partial class Program {
             // Never queue more checks while Windows is still processing a slow query.
             await query;
             await PrepareAuditResults(auditClock);
-            if(!closing) { ShowResults(defenderTask.Result,firewallTask.Result); ShowThreatSnapshot(threatsTask.Result); }
+            if(!closing) { ShowResults(defenderTask.Result,firewallTask.Result); ShowThreatSnapshot(threatsTask.Result); reportSnapshot=new SecurityReportSnapshot(defenderTask.Result,firewallTask.Result,threatsTask.Result,DateTime.UtcNow); }
         } catch {
-            if(!closing) { ShowResults(Unknown("Status query failed."),Unknown("Status query failed.")); ShowThreatSnapshot(new ThreatSnapshot()); }
+            if(!closing) { reportSnapshot=null; ShowResults(Unknown("Status query failed."),Unknown("Status query failed.")); ShowThreatSnapshot(new ThreatSnapshot()); }
         } finally {
             auditPreparing=false;checking=false;
             if(!closing) {
@@ -2178,9 +2182,9 @@ partial class Program {
                 if(Get<TextBlock>("NotificationTestStatus").Visibility!=Visibility.Collapsed) return 123;
                 if(!ReleaseSupport.UpdateFlowSelfTest() || !UpdateDownload.SelfTest()) return 111;
                 if(Get<Button>("GetAvailableUpdate").Visibility!=Visibility.Collapsed) return 112;
-                availableUpdate=new QuarkRelease{Tag="v4.1.0",Version=new Version(4,1,0),Stable=true};
+                availableUpdate=new QuarkRelease{Tag="v4.3.0",Version=new Version(4,3,0),Stable=true};
                 UpdateReleaseControls();
-                if(Get<Button>("GetAvailableUpdate").Visibility!=Visibility.Visible || !Get<Button>("GetAvailableUpdate").IsEnabled || Get<Border>("UpdateBanner").Visibility!=Visibility.Visible || !Get<TextBlock>("UpdateBannerTitle").Text.Contains("v4.1.0")) return 113;
+                if(Get<Button>("GetAvailableUpdate").Visibility!=Visibility.Visible || !Get<Button>("GetAvailableUpdate").IsEnabled || Get<Border>("UpdateBanner").Visibility!=Visibility.Visible || !Get<TextBlock>("UpdateBannerTitle").Text.Contains("v4.3.0")) return 113;
                 releaseChecking=true; UpdateReleaseControls();
                 if(Get<Button>("GetAvailableUpdate").IsEnabled) return 114;
                 releaseChecking=false; availableUpdate=null; UpdateReleaseControls(); if(Get<Border>("UpdateBanner").Visibility!=Visibility.Collapsed) return 128;
@@ -2189,6 +2193,7 @@ partial class Program {
                 if(args.Length==2 && args[1]=="--ui-matrix") return TestFocusUi();
                 if(args.Length==2 && args[1]=="--new-features") return TestNewFeatures();
                 if(args.Length==2 && args[1]=="--recommendations") return TestRecommendations();
+                if(args.Length==2 && args[1]=="--reports-history") return TestReportsAndHistory();
                 if(args.Length==2 && args[1]=="--update-handoff") return UpdateDownload.HandoffSelfTest() && TestWhatsNew()?0:181;
                 if(args.Length==2 && args[1]=="--tray-lifecycle") return TestTrayLifecycle();
                 if(args.Length==2 && args[1]=="--network-read") {
@@ -2198,9 +2203,9 @@ partial class Program {
                     ShowResults(new SecurityStatus("On","Microsoft Defender real-time protection is enabled.","Good"),
                         mixed);
                     if(args.Length>=3) { if(args[2]=="history") { historyRows=new List<ActivityEntry>{ActivityStore.Make("Protection","defender","Good","Defender real-time protection: On","Microsoft Defender real-time protection is enabled.",DateTime.UtcNow),ActivityStore.Make("Scans","quick-scan","Good","Quick scan: Completed","Defender reported completion; this does not certify the device is threat-free.",DateTime.UtcNow.AddMinutes(-5)),ActivityStore.Make("Firewall","app-action","Info","Outbound block rule removed","Example app - Quark rule change returned successfully.",DateTime.UtcNow.AddMinutes(-8)),ActivityStore.Make("Protection","firewall","Warning","Windows Firewall: Review","Disabled profiles: Domain",DateTime.UtcNow.AddMinutes(-10))}; SelectPage("history"); } else if(args[2]=="alerts") { alertRows.Clear();CaptureAlert("Quark security alert","Illustrative threat report for layout preview.",true,false);CaptureAlert("Quark scan completed","Illustrative completed scan.",false,false);CaptureAlert("Quark update available","Illustrative update availability.",false,true);SelectPage("alerts"); } else if(args[2]=="health") { ShowResults(new SecurityStatus("On","Test protection status.","Good"),enabled);ShowThreatSnapshot(new ThreatSnapshot{Available=true});SelectPage("health"); } else if(args[2]=="settings" || args[2]=="updates" || args[2]=="update-available") { SelectPage("settings"); } else if(args[2]=="overview" || args[2]=="overview-healthy") { SelectPage(false); ShowThreatSnapshot(new ThreatSnapshot{Available=true}); if(args[2]=="overview-healthy")ShowResults(new SecurityStatus("On","Real-time protection is enabled.","Good"),enabled); } else if(args[2]=="apps") { SelectPage("apps"); UpdateAppFirewallControls(false); } else if(args[2]=="network" || args[2]=="connection") { SelectPage("network"); ShowNetworkSnapshot(sample); if(args[2]=="connection") { Get<DataGrid>("NetworkTable").SelectedItem=sample.Rows[0]; connectionDetailsOpen=true; UpdateConnectionDetails(); } } else { ShowResults(detailMock,mixed); SelectPage(true); } }
-                    if(args.Length>=3 && args[2]=="update-available") { availableUpdate=new QuarkRelease {Tag="v4.1.0",Version=new Version(4,1,0),Stable=true}; UpdateReleaseControls(); Get<TextBlock>("UpdateStatus").Text="Illustrative update available: v4.1.0."; }
+                    if(args.Length>=3 && args[2]=="update-available") { availableUpdate=new QuarkRelease {Tag="v4.3.0",Version=new Version(4,3,0),Stable=true}; UpdateReleaseControls(); Get<TextBlock>("UpdateStatus").Text="Illustrative update available: v4.3.0."; }
                                         if(args.Length>=3 && args[2]=="update-banner") {
-                        SelectPage(false); availableUpdate=new QuarkRelease{Tag="4.1.0",Version=new Version(4,1,0),Stable=true,AssetUrl="https://github.com/QuarkHQ/Quark/releases/download/4.1.0/QuarkSetup-v4.1.0.exe",AssetDigest="sha256:"+new string('a',64),AssetSize=100};
+                        SelectPage(false); availableUpdate=new QuarkRelease{Tag="v4.3.0",Version=new Version(4,3,0),Stable=true,AssetUrl="https://github.com/QuarkHQ/Quark/releases/download/v4.3.0/QuarkSetup-v4.3.0.exe",AssetDigest="sha256:"+new string('a',64),AssetSize=100};
                         UpdateReleaseControls();
                     }
                     if(args.Length>=4 && args[3]=="dark") { preferences.Dark=true; ApplyTheme(true); }
@@ -2277,7 +2282,7 @@ partial class Program {
             Get<Button>("UpdateReputation").Click+=(s,e)=>UpdateReputation();
             Get<Button>("PauseReputation").Click+=(s,e)=>ToggleReputationPreference();
             foreach(string name in new[]{"ReputationTerms","AboutReputationTerms"}) Get<System.Windows.Documents.Hyperlink>(name).Click+=(s,e)=>{ try { Process.Start(new ProcessStartInfo(ReputationDatabase.Terms){UseShellExecute=true}); } catch {} };
-            activityStore=ActivityStore.Default(); LoadHistory(); alertStore=AlertStore.Default();LoadAlerts(); WireFocusFeatures(); WireRecommendations();
+            activityStore=ActivityStore.Default(); LoadHistory(); alertStore=AlertStore.Default();LoadAlerts(); WireFocusFeatures(); WireRecommendations(); WireReportAndHistory();
             liveUi=true; ConfigureNotifications();
             releaseTimer=new DispatcherTimer { Interval=TimeSpan.FromHours(1) };
             releaseTimer.Tick+=(s,e)=>{ CheckUpdates(false); LoadHistory(); }; releaseTimer.Start();

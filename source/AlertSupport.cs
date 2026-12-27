@@ -13,7 +13,14 @@ sealed class QuarkAlert {
     public bool Read {get;set;}
     public string When {get{return new DateTime(Ticks,DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, HH:mm");}}
     public string ReadLabel {get{return Read?"Read":"New";}}
-    public string Recommendation {get{return Category=="Updates"?"Review software updates in Settings.":Category=="Scans"?"Review scan status and results.":"Review the protection and threat status in Quark.";}}
+    public string Recommendation {get{
+        if(Category=="Updates")return "Review the official update and release notes in Settings before approving installation.";
+        if(Category=="Scans")return Severity=="Warning"?"Check Defender scan status. A missing completion report does not establish that the scan failed or that the device is unsafe.":"Review the recorded scan result and current threat status; a completed scan does not guarantee safety.";
+        if(Title=="Quark security alert")return "Review the active threat entries in Windows Security and follow Defender's recommended actions.";
+        if(Title=="Quark protection warning")return "Review the reported protection setting in Windows Security. Another security provider or policy may explain the result.";
+        if(Title=="Quark protection status unavailable" || Title=="Quark threat status incomplete")return "Refresh the read-only status check or review Windows Security. Missing information is not proof of a threat.";
+        return "Review current protection and threat status in Quark; this alert reflects a reported change, not a guarantee of safety.";
+    }}
     public static QuarkAlert Create(string category,string severity,string title,string detail,DateTime now){
         return new QuarkAlert{Id=Guid.NewGuid().ToString("N"),Ticks=now.Ticks,Category=category,Severity=severity,Title=title,Detail=detail,Read=false};
     }

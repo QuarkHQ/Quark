@@ -1,4 +1,4 @@
-Quark 4.1.0 (development)
+Quark 4.2.0 (development)
 Windows Security companion
 ==========================
 Official releases: https://github.com/QuarkHQ/Quark/releases
@@ -40,3 +40,7 @@ to reuse, modify, or redistribute Quark's code or branding.
 
 Security recommendations: read-only suggestions on the Overview page, based on the latest Defender, firewall and reported-threat checks. Advisory thresholds: seven days for recorded intelligence updates and fourteen days for recorded completed scans. Missing or future dates are not evidence of a problem.
 Updates: installed standard-mode users may approve a verified GitHub download and open the regular setup wizard. Quark closes after successful launch. Follow the normal Windows and setup prompts. The download checksum is not a publisher signature. Portable users can review the release separately. What's new appears after the version changes for returning users and is available from Settings > About Quark.
+
+Security reports: from Security audit, preview and save a local text summary of the latest completed check. Reports exclude device identifiers, connection details, executable paths, threat names and raw activity entries. Activity history can be searched and filtered to show warnings, reported threats and unavailable checks only.
+
+Connection details and alerts include contextual recommendations. Reputation matches are signals to review, not proof of malware.

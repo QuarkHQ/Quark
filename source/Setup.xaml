@@ -4,7 +4,7 @@
   <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#16304B"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="14"/></Style>
   <Style TargetType="Button">
    <Setter Property="Background" Value="#053262"/><Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="14"/><Setter Property="Padding" Value="19,11"/><Setter Property="Cursor" Value="Hand"/><Setter Property="BorderThickness" Value="0"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".85"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="SetupButtonSurface" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="2" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".85"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="SetupButtonSurface" Property="BorderBrush" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
  </Window.Resources>
  <Grid Background="#F3F6FA">
@@ -21,9 +21,9 @@
      <TextBlock Text="Network activity" Foreground="White" FontWeight="SemiBold" Margin="0,0,0,4"/>
      <TextBlock Text="Connection insights &amp; app firewall" Foreground="#C7DDF5" FontSize="12" Margin="0,0,0,19"/>
      <TextBlock Text="Activity history" Foreground="White" FontWeight="SemiBold" Margin="0,0,0,4"/>
-     <TextBlock Text="Local logs &amp; background checks" Foreground="#C7DDF5" FontSize="12"/>
+     <TextBlock Text="Searchable history &amp; alerts" Foreground="#C7DDF5" FontSize="12"/>
     </StackPanel>
-    <TextBlock x:Name="SetupVersion" Text="Version" Foreground="#C7DDF5" FontSize="12" VerticalAlignment="Bottom"/>
+    <TextBlock Text="Local security reports" Foreground="#C7DDF5" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,23"/><TextBlock x:Name="SetupVersion" Text="Version" Foreground="#C7DDF5" FontSize="12" VerticalAlignment="Bottom"/>
    </Grid>
   </Border>
   <Grid Grid.Column="1" Margin="32,27,32,22">

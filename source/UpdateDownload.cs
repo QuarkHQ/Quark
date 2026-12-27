@@ -81,7 +81,7 @@ static class UpdateDownload {
                 owned=true;
                 for(int redirects=0;;redirects++) {
                     var request=(HttpWebRequest)WebRequest.Create(url);
-                    request.Method="GET"; request.UserAgent="Quark/4.1.0"; request.AllowAutoRedirect=false; request.Timeout=12000;request.ReadWriteTimeout=8000;
+                    request.Method="GET"; request.UserAgent="Quark/4.2.0"; request.AllowAutoRedirect=false; request.Timeout=12000;request.ReadWriteTimeout=8000;
                     using(var response=(HttpWebResponse)request.GetResponse()) {
                         int code=(int)response.StatusCode;
                         if(code==301 || code==302 || code==303 || code==307 || code==308) {

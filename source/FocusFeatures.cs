@@ -28,12 +28,13 @@ partial class Program {
         alertRows.Add(a);AlertStore.Trim(alertRows,now);UpdateAlertView();
     }
     static void UpdateAlertView(){
-        int unread=alertRows.FindAll(a=>!a.Read).Count;
+        int unread=0; foreach(var alert in alertRows) if(!alert.Read) unread++;
         var bell=Get<Button>("OpenAlerts");
         Get<Border>("AlertBadge").Visibility=unread==0?Visibility.Collapsed:Visibility.Visible;
         string description=unread==0?"Open security alerts":"Open security alerts, "+unread+" unread";
         System.Windows.Automation.AutomationProperties.SetName(bell,description);
         bell.ToolTip=unread==0?"Security alerts":"Unread security alerts";
+        if(liveUi && (currentPage!="alerts" || trayHidden)) return;
         var list=Get<ListBox>("AlertList");
         var selected=list.SelectedItem as QuarkAlert;
         var rows=alertRows.FindAll(a=>!unreadOnly || !a.Read);
@@ -97,7 +98,7 @@ partial class Program {
         Get<TextBlock>("HealthGuidance").Text=auditPreparing?"Windows checks have returned. Quark is preparing the results.":checking?"Quark is reading the latest Windows protection and threat status.":overviewThreatState=="Active"?"Review the reported threats in Protection.":overviewProtectionState=="Warning"?"Review the Defender and firewall status below.":overviewProtectionState=="Good" && overviewThreatState=="Clear"?"Defender and firewall are enabled; no active threats were reported. This is not a full malware scan.":"Refresh the checks or review Windows Security if the information remains unavailable.";
         Get<TextBlock>("HealthChecked").Text=auditPreparing?"Preparing result summary...":updated==null?"Not checked":updated.Text;
         Get<ProgressBar>("AuditProgress").Visibility=checking?Visibility.Visible:Visibility.Collapsed;
-        Get<Button>("HealthRefresh").IsEnabled=!checking;
+        Get<Button>("HealthRefresh").IsEnabled=!checking; RefreshReportControls();
     }
     static void OpenHealthCheck(){SelectPage("health");StartCheck(Get<Button>("HealthRefresh"),EventArgs.Empty);}
     static void WireFocusFeatures(){
@@ -123,7 +124,8 @@ partial class Program {
         if(parsed.NotifyProtection || parsed.NotifyScans || parsed.NotifyUpdates || parsed.NotifySounds)return 153;
         if(CategoryForAlert("Quark scan completed",false)!="Scans" || CategoryForAlert("Quark update available",true)!="Updates" || CategoryForAlert("Quark security alert",false)!="Protection")return 162;
         if(QuarkNotificationIcon.AlertFlags(true,true)!=18 || QuarkNotificationIcon.AlertFlags(false,true)!=17)return 154;
-        alertRows.Clear();bool original=preferences.Notifications;preferences.Notifications=false;liveUi=true; try{Notify("Quark security alert","Test threat summary",true,false);Notify("Quark scan completed","Test scan summary",false,false);Notify("Quark update available","Test release summary",false,true);}finally{liveUi=false;preferences.Notifications=original;}
+        SelectPage("overview"); alertRows.Clear();UpdateAlertView();var offscreenList=Get<ListBox>("AlertList").ItemsSource;bool original=preferences.Notifications;preferences.Notifications=false;liveUi=true; try{Notify("Quark security alert","Test threat summary",true,false);Notify("Quark scan completed","Test scan summary",false,false);Notify("Quark update available","Test release summary",false,true);}finally{liveUi=false;preferences.Notifications=original;}
+        if(!Object.ReferenceEquals(offscreenList,Get<ListBox>("AlertList").ItemsSource) || Get<Border>("AlertBadge").Visibility!=Visibility.Visible)return 194;
         SelectPage("alerts");
         if(alertRows.Count!=3 || Get<ListBox>("AlertList").Items.Count!=3 || !Get<Button>("AlertMarkAll").IsEnabled || Get<Border>("AlertBadge").Visibility!=Visibility.Visible)return 155;
         Get<ListBox>("AlertList").SelectedIndex=0;MarkAlerts(false);

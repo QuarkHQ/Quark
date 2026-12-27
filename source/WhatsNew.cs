@@ -22,9 +22,9 @@ sealed class WhatsNewDialog : Window {
         var scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Content=body};Content=scroll;
         body.Margin=new Thickness(24);
         body.Children.Add(Label("What's new in Quark "+version,25,true,"ThemeText",0,12));
-        AddRow("Security recommendations","See practical suggestions based on reported threats, protection status and available Defender records.");
-        AddRow("Simpler updates","Approve an update in Quark. It verifies the download, opens the regular setup wizard and closes itself.");
-        AddRow("Release highlights","Return to this screen any time through Settings.");
+        AddRow("Security reports","Preview and save a privacy-friendly local summary of the latest completed security check.");
+        AddRow("Activity history search","Find recorded events by text or date, filter by category and show items needing attention.");
+        AddRow("Clearer security guidance","Connection details and alerts explain what was observed and suggest appropriate next steps.");
         var done=new Button{Content="Done",IsDefault=true,IsCancel=true,HorizontalAlignment=HorizontalAlignment.Right,Padding=new Thickness(19,9,19,9),Margin=new Thickness(0,8,0,0)};
         done.Style=(Style)owner.Resources[typeof(Button)];done.Click+=(s,e)=>Close();body.Children.Add(done);
     }
@@ -52,15 +52,15 @@ partial class Program {
         }catch{}finally{whatsNewOpen=false;}
     }
     static bool TestWhatsNew(){
-        var version=new Version(4,1,0);
+        var version=new Version(4,2,0);
         if(!WhatsNewPolicy.ShouldShow(true,false,true,"",version) || !WhatsNewPolicy.ShouldShow(true,false,true,"4.0.0",version) ||
-            WhatsNewPolicy.ShouldShow(true,false,true,"4.1.0",version) || WhatsNewPolicy.ShouldShow(true,false,true,"4.2.0",version) ||
+            !WhatsNewPolicy.ShouldShow(true,false,true,"4.1.0",version) || WhatsNewPolicy.ShouldShow(true,false,true,"4.2.0",version) ||
             WhatsNewPolicy.ShouldShow(false,false,true,"",version) || WhatsNewPolicy.ShouldShow(true,true,true,"",version) ||
             WhatsNewPolicy.ShouldShow(true,false,false,"",version))return false;
         var saved=new QuarkPreferences{LastWhatsNewVersion="4.1.0"};
         if(QuarkPreferences.Parse(saved.Serialize()).LastWhatsNewVersion!="4.1.0" || QuarkPreferences.Parse("WhatsNewSeen=invalid").LastWhatsNewVersion!="")return false;
         foreach(bool dark in new[]{false,true}){
-            ApplyTheme(dark);var dialog=new WhatsNewDialog(window,"4.1.0");
+            ApplyTheme(dark);var dialog=new WhatsNewDialog(window,"4.2.0");
             var root=(FrameworkElement)dialog.Content;root.Measure(new Size(520,700));root.Arrange(new Rect(0,0,520,700));root.UpdateLayout();
             if(root.ActualWidth<=0 || root.ActualHeight<=0)return false;
         }
